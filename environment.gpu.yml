@@ -1,0 +1,10 @@
+name: grc-pose-demo-gpu
+channels:
+  - pytorch
+  - nvidia
+  - conda-forge
+dependencies:
+  - python=3.11
+  - numpy=1.26.4
+  - pytorch=2.5.1
+  - pytorch-cuda=12.1

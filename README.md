@@ -51,9 +51,21 @@ The bundled posterior adapter is one stage of the research pipeline. It does not
 
 ## Quick start
 
-### Inspect the 3D examples
+### Run the bundled GRC-Pose demo
 
-The browser inspector uses Python's standard-library HTTP server and bundled browser assets. It does not require model inference.
+This CPU-capable demo loads the included sequence-adapted posterior checkpoint, runs inference on 96 frames of bundled candidate support, and fuses the output with the geometry-only parent trajectory.
+
+```bash
+conda env create -f environment.yml
+conda activate grc-pose-demo
+python demo/run_precomputed_demo.py --device cpu
+```
+
+The output contains one fused 4 × 4 pose per frame under `demo/output/fused/marker_demo_96f/ob_in_cam/`. A matching GPU environment is in `environment.gpu.yml`; use `--device auto` to select CUDA when available. The 5.1 MB sequence-adapted checkpoint and prepared sample inputs are bundled and checksummed. Demo setup, checkpoint provenance, and its sequence-specific scope are documented in [`demo/README.md`](demo/README.md).
+
+This is a runnable posterior-stage demo with precomputed upstream support. It does not run object generation, VGGT scene reconstruction, or correspondence extraction from raw video. See [`docs/UPSTREAM_MODELS.md`](docs/UPSTREAM_MODELS.md) for the separate official sources and access requirements for upstream models.
+
+### Inspect the 3D examples
 
 ```bash
 cd grc-pose-site/interactive-3d
@@ -62,16 +74,6 @@ python app_3d.py --host 127.0.0.1 --port 7863
 ```
 
 Open <http://127.0.0.1:7863>. The viewer shows RGB input, VGGT scene points, camera geometry, and SAM3D object meshes for three representative frames.
-
-### Inspect the posterior adapter interface
-
-Use an environment with NumPy and a PyTorch build compatible with your hardware:
-
-```bash
-python mot_adapter/scripts/run_grc_pose_posterior.py --help
-```
-
-Inference expects a prepared support bank and recording-local inputs. The paper and supplementary material define the evaluated protocols and required artifacts.
 
 ## Project page
 
@@ -101,6 +103,16 @@ grc-pose-site/
 mot_adapter/
 ├── models/amortized_geometric_posterior_mot_v24.py
 └── scripts/                            posterior adapter and supporting code
+
+demo/
+├── run_precomputed_demo.py              replay the bundled posterior checkpoint
+├── assets/marker_demo_96f/               candidates, geometry parent, motion
+├── weights/                              sequence-adapted checkpoint
+└── reference/                            expected fused poses for comparison
+
+docs/
+├── REPRODUCIBLE_RELEASE.md               release design and reference repositories
+└── UPSTREAM_MODELS.md                    official raw-video model/weight sources
 ```
 
 ## Citation

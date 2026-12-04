@@ -79,7 +79,12 @@ def _pose_distance(candidates: torch.Tensor, target: torch.Tensor, diameter: flo
 
 
 def _load_motion(path: Path, frame_ids: list[str], device: torch.device) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-    motion = torch.load(path, map_location="cpu", weights_only=False) if path.is_file() else {}
+    if not path.is_file():
+        motion = {}
+    elif path.suffix.lower() == ".json":
+        motion = json.loads(path.read_text(encoding="utf-8"))
+    else:
+        motion = torch.load(path, map_location="cpu", weights_only=False)
     ids=[str(x) for x in motion.get("frame_ids", [])]; edge_map={}
     for i,e in enumerate(motion.get("edges", [])):
         if e is not None and i+1 < len(ids): edge_map[(ids[i],ids[i+1])]=e
@@ -144,7 +149,29 @@ def _write_predictions(
 
 
 def main() -> None:
-    p=argparse.ArgumentParser(); p.add_argument("--candidates_jsonl",type=Path,required=True); p.add_argument("--structured_root",type=Path,required=True); p.add_argument("--motion_cache",type=Path,required=True); p.add_argument("--scene",required=True); p.add_argument("--out_root",type=Path,required=True); p.add_argument("--device",default="cuda:0"); p.add_argument("--topk",type=int,default=128); p.add_argument("--epochs",type=int,default=160); p.add_argument("--lr",type=float,default=2e-4); p.add_argument("--seed",type=int,default=41); p.add_argument("--target_temperature",type=float,default=.025); p.add_argument("--transport_gain",type=float,default=1.0); p.add_argument("--max_rot_deg",type=float,default=8.0); p.add_argument("--max_trans",type=float,default=.015); p.add_argument("--posterior_weight",type=float,default=1.0); p.add_argument("--pose_weight",type=float,default=2.0); p.add_argument("--entropy_weight",type=float,default=.01); p.add_argument("--delta_weight",type=float,default=.01); p.add_argument("--max_frames",type=int,default=0); args=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--candidates_jsonl",type=Path,required=True)
+    p.add_argument("--structured_root",type=Path,required=True)
+    p.add_argument("--motion_cache",type=Path,required=True)
+    p.add_argument("--scene",required=True)
+    p.add_argument("--out_root",type=Path,required=True)
+    p.add_argument("--device",default="cuda:0")
+    p.add_argument("--topk",type=int,default=128)
+    p.add_argument("--epochs",type=int,default=160)
+    p.add_argument("--lr",type=float,default=2e-4)
+    p.add_argument("--seed",type=int,default=41)
+    p.add_argument("--target_temperature",type=float,default=.025)
+    p.add_argument("--transport_gain",type=float,default=1.0)
+    p.add_argument("--max_rot_deg",type=float,default=8.0)
+    p.add_argument("--max_trans",type=float,default=.015)
+    p.add_argument("--posterior_weight",type=float,default=1.0)
+    p.add_argument("--pose_weight",type=float,default=2.0)
+    p.add_argument("--entropy_weight",type=float,default=.01)
+    p.add_argument("--delta_weight",type=float,default=.01)
+    p.add_argument("--max_frames",type=int,default=0)
+    p.add_argument("--checkpoint",type=Path,default=None,
+                   help="load a sequence-adapted state_dict and skip fitting")
+    args=p.parse_args()
     torch.manual_seed(args.seed); np.random.seed(args.seed); device=torch.device(args.device)
     groups=_groups(args.candidates_jsonl,args.scene,args.topk,args.max_frames)
     if not groups: raise RuntimeError(f"no complete candidate groups for {args.scene}")
@@ -155,18 +182,28 @@ def main() -> None:
     features=torch.tensor(feat_np,device=device); poses=torch.tensor(pose_np,device=device); target=torch.tensor(target_np,device=device); valid=torch.ones(len(groups),args.topk,device=device,dtype=torch.bool)
     base_score=features[...,0]; motion_R,motion_t,motion_valid=_load_motion(args.motion_cache,frame_ids,device); diameter_t=torch.tensor(diameter,device=device)
     distance=torch.stack([_pose_distance(poses[i],target[i],diameter) for i in range(len(groups))]); q_target=F.softmax(-distance/max(args.target_temperature,1e-4),dim=-1).detach()
-    model=AmortizedGeometricPosteriorMoTv24(features.shape[-1],d_model=128,heads=4,layers=3).to(device); opt=torch.optim.AdamW(model.parameters(),lr=args.lr,weight_decay=1e-4); best=None; best_loss=float("inf"); history=[]
-    for epoch in range(args.epochs):
-        model.train(); opt.zero_grad(set_to_none=True); out=model(features,poses,base_score,valid,diameter_t,motion_R,motion_t,motion_valid,args.transport_gain,args.max_rot_deg,args.max_trans)
-        kl=F.kl_div(out.log_posterior,q_target,reduction="batchmean"); pose_loss=((out.pose-target[:,None]).abs().mean((-1,-2))*q_target).sum(-1).mean(); entropy=-(out.log_posterior.exp()*out.log_posterior).sum(-1).mean(); delta=out.pose_delta.square().mean(); loss=args.posterior_weight*kl+args.pose_weight*pose_loss+args.entropy_weight*entropy+args.delta_weight*delta; loss.backward(); torch.nn.utils.clip_grad_norm_(model.parameters(),1.0); opt.step()
-        value=float(loss.detach().cpu()); history.append({"epoch":epoch+1,"loss":value,"kl":float(kl.detach().cpu()),"pose":float(pose_loss.detach().cpu()),"entropy":float(entropy.detach().cpu())})
-        if value<best_loss: best_loss=value; best={k:v.detach().cpu().clone() for k,v in model.state_dict().items()}
-        if epoch==0 or (epoch+1)%20==0 or epoch+1==args.epochs: print(json.dumps(history[-1]),flush=True)
-    if best is not None: model.load_state_dict(best)
+    model=AmortizedGeometricPosteriorMoTv24(features.shape[-1],d_model=128,heads=4,layers=3).to(device)
+    history=[]
+    if args.checkpoint is not None:
+        saved=torch.load(args.checkpoint,map_location="cpu",weights_only=True)
+        state=saved.get("state_dict",saved) if isinstance(saved,dict) else saved
+        model.load_state_dict(state)
+        best_loss=None
+        print(json.dumps({"mode":"checkpoint_inference","checkpoint":str(args.checkpoint),"frames":len(groups)}),flush=True)
+    else:
+        opt=torch.optim.AdamW(model.parameters(),lr=args.lr,weight_decay=1e-4)
+        best=None; best_loss=float("inf")
+        for epoch in range(args.epochs):
+            model.train(); opt.zero_grad(set_to_none=True); out=model(features,poses,base_score,valid,diameter_t,motion_R,motion_t,motion_valid,args.transport_gain,args.max_rot_deg,args.max_trans)
+            kl=F.kl_div(out.log_posterior,q_target,reduction="batchmean"); pose_loss=((out.pose-target[:,None]).abs().mean((-1,-2))*q_target).sum(-1).mean(); entropy=-(out.log_posterior.exp()*out.log_posterior).sum(-1).mean(); delta=out.pose_delta.square().mean(); loss=args.posterior_weight*kl+args.pose_weight*pose_loss+args.entropy_weight*entropy+args.delta_weight*delta; loss.backward(); torch.nn.utils.clip_grad_norm_(model.parameters(),1.0); opt.step()
+            value=float(loss.detach().cpu()); history.append({"epoch":epoch+1,"loss":value,"kl":float(kl.detach().cpu()),"pose":float(pose_loss.detach().cpu()),"entropy":float(entropy.detach().cpu())})
+            if value<best_loss: best_loss=value; best={k:v.detach().cpu().clone() for k,v in model.state_dict().items()}
+            if epoch==0 or (epoch+1)%20==0 or epoch+1==args.epochs: print(json.dumps(history[-1]),flush=True)
+        if best is not None: model.load_state_dict(best)
     model.eval()
     with torch.no_grad(): out=model(features,poses,base_score,valid,diameter_t,motion_R,motion_t,motion_valid,args.transport_gain,args.max_rot_deg,args.max_trans)
     args.out_root.mkdir(parents=True,exist_ok=True); (args.out_root/"trained").mkdir(parents=True,exist_ok=True); _write_predictions(args.out_root,args.scene,groups,out.log_posterior,out.pose,out.observability,rows,q_target,target,poses)
-    torch.save({"state_dict":model.state_dict(),"args":vars(args)},args.out_root/"trained"/f"{args.scene}.pt"); write_json(args.out_root/"trained"/f"{args.scene}.json",{"scene":args.scene,"frames":len(groups),"best_loss":best_loss,"protocol":"single-recording all-frame geometric-E-step posterior transport; no GT pose labels or external teacher"})
+    torch.save({"state_dict":model.state_dict(),"args":vars(args)},args.out_root/"trained"/f"{args.scene}.pt"); write_json(args.out_root/"trained"/f"{args.scene}.json",{"scene":args.scene,"frames":len(groups),"best_loss":best_loss,"checkpoint_loaded":args.checkpoint is not None,"protocol":"single-recording all-frame geometric-parent posterior transport; no GT pose labels or external teacher"})
 
 
 if __name__=="__main__": main()
