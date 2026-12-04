@@ -49,5 +49,28 @@
       "edit": "continuous excerpt, complete original RGB / mesh / scene / camera-trajectory layout; existing presentation settings retained",
       "bytes": 20772065
     }
+  ],
+  "demos": [
+    {
+      "file": "assets/videos/demos/hot3d.mp4",
+      "source": "assets/videos/tracking_3d_highlight.mp4",
+      "start_sec": 0,
+      "end_sec": 8.8,
+      "edit": "cropped to the 3D tracking panel; visible headings and annotations removed"
+    },
+    {
+      "file": "assets/videos/demos/marker.mp4",
+      "source": "mot_adapter/demo_runs/hoi902_4_marker_uncapped_final_v30/artifacts/tracking_overlay.mp4",
+      "start_sec": 8,
+      "end_sec": 12,
+      "edit": "continuous uncapped-marker tracking excerpt before writing; no added text or layout"
+    },
+    {
+      "file": "assets/videos/demos/cup.mp4",
+      "source": "mot_adapter/demo_runs/hoi902_4_cup_carry_final_v1/artifacts/tracking_overlay.mp4",
+      "start_sec": 12,
+      "end_sec": 20,
+      "edit": "continuous cup-only carrying excerpt; kettle-pouring segment omitted; no added text or layout"
+    }
   ]
 }
