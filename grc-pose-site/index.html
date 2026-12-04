@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#07111f" />
+  <meta name="description" content="GRC-Pose: Generation-Reconstruction Correspondence for Prior-Free 6D Object Pose Tracking." />
+  <link rel="canonical" href="https://stefanlov1ez.github.io/GRC-Pose/" />
+  <title>GRC-Pose | Prior-Free 6D Object Pose Tracking</title>
+  <link rel="stylesheet" href="assets/vendor/bulma.min.css" />
+  <link rel="stylesheet" href="site.css" />
+</head>
+<body>
+  <header class="site-nav">
+    <div class="nav-inner">
+      <a class="brand" href="#top" aria-label="GRC-Pose home"><span class="brand-mark">GRC</span><span>GRC-Pose</span></a>
+      <nav aria-label="Primary navigation">
+        <a href="#insight">Insight</a>
+        <a href="#tracking">Tracking</a>
+        <a href="#method">Method</a>
+        <a href="#results">Results</a>
+      </nav>
+      <a class="nav-code" href="https://github.com/Stefanlov1ez/GRC-Pose" target="_blank" rel="noreferrer">Repository <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero-section section-shell">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-dot"></span> AAAI 2027 · Technical Program</p>
+        <h1>GRC<span>-Pose</span></h1>
+        <p class="hero-title">Generation–Reconstruction Correspondence for Prior-Free 6D Object Pose Tracking</p>
+        <p class="hero-authors"><a href="https://scholar.google.com/citations?user=a0sN8ZoAAAAJ" target="_blank" rel="noreferrer">Shiyang Liu</a><sup>1,2</sup>, Weiquan Lin<sup>3,2</sup>, Luping Xiao<sup>4,2</sup>, Jiadong Tang<sup>1</sup>, Yi Yang<sup>1</sup>, Yu Gao<sup>1</sup>, Xingyu Chen<sup>2,✉</sup></p>
+        <p class="hero-affiliations"><sup>1</sup> Beijing Institute of Technology · <sup>2</sup> Zhongguancun Academy · <sup>3</sup> Xidian University · <sup>4</sup> Beijing University of Posts and Telecommunications</p>
+        <div class="hero-actions">
+          <a class="button is-primary-action" href="assets/paper/GRC-Pose.pdf" target="_blank">Paper <span>↗</span></a>
+          <a class="button is-ghost-action" href="#inspector">Interactive 3D <span>↓</span></a>
+          <a class="button is-ghost-action" href="https://github.com/Stefanlov1ez/GRC-Pose" target="_blank" rel="noreferrer">Open source <span>↗</span></a>
+        </div>
+      </div>
+      <figure class="hero-stage media-stage">
+        <video class="hero-video" id="hero-video" autoplay muted loop playsinline controls preload="metadata" poster="assets/posters/hero-tracking.webp" aria-label="GRC-Pose 3D object tracking, excerpt from the supplementary video">
+          <source src="assets/videos/tracking_3d_highlight.mp4" type="video/mp4" />
+        </video>
+        <figcaption class="supplement-caption"><span>RGB input · generated object geometry · reconstructed scene</span><a href="#tracking">View comparisons ↓</a></figcaption>
+      </figure>
+      <p class="hero-tldr">GRC-Pose recovers 6D object trajectories from monocular RGB video by establishing <strong>generation–reconstruction correspondence.</strong></p>
+    </section>
+
+    <section class="metrics-strip section-shell" aria-label="Headline results">
+      <article class="metric-card metric-blue"><p class="metric-value">26.9<span>%</span></p><p class="metric-name">HOT3D Motion retention</p><p class="metric-note">+9.9 points over Dynhor</p></article>
+      <article class="metric-card metric-orange"><p class="metric-value">79.8<span>%</span></p><p class="metric-name">Macro ADD-S across 20 objects</p><p class="metric-note">YCBInEOAT + LINEMOD</p></article>
+      <article class="metric-card metric-slate"><p class="metric-value">831.9<span> FPS</span></p><p class="metric-name">Posterior inference</p><p class="metric-note">1.202 ms/frame · 1.27M parameters</p></article>
+      <article class="metric-card metric-ink"><p class="metric-value">RGB<span> only</span></p><p class="metric-name">Prior-free tracking setting</p><p class="metric-note">No object-specific CAD or pose labels</p></article>
+    </section>
+
+    <section id="insight" class="section-shell section-block insight-block">
+      <div class="section-heading"><p class="eyebrow">01 · Core insight</p><h2>Generation–reconstruction<br /><em>correspondence.</em></h2><p class="section-lede">Dense object-centric geometry and scene-level reconstruction provide complementary evidence for prior-free 6D pose tracking.</p></div>
+      <figure class="paper-teaser"><a href="assets/figures/teaser.webp" target="_blank"><img src="assets/figures/teaser.webp" alt="Paper teaser: object generation and scene reconstruction are connected by geometric correspondences to recover object trajectories" loading="lazy" width="3200" height="1734" /></a><figcaption>GRC-Pose overview · original figure from the paper</figcaption></figure>
+    </section>
+
+    <section id="inspector" class="section-shell section-block dark-block">
+      <div class="dark-heading"><p class="eyebrow">Interactive inspector</p><h2>See the alignment in 3D.</h2><p>Rotate three representative single-frame examples to inspect the relationship between RGB, VGGT scene points, camera geometry, and SAM3D meshes.</p></div>
+      <div class="inspector-card">
+        <div class="inspector-cover" id="inspector-cover"><img src="assets/posters/3d-inspector-cover.webp" alt="Frame from the supplementary 3D tracking presentation, with RGB input, scene points and an aligned object mesh" loading="lazy" /><div class="cover-overlay"><button class="explore-button" id="load-inspector" type="button"><span class="play-triangle">▶</span> Explore in 3D</button><p>Interactive single-frame examples · 3 scenes</p></div></div>
+        <div class="inspector-info"><div class="info-chip"><span class="chip-swatch swatch-blue"></span>VGGT scene points</div><div class="info-chip"><span class="chip-swatch swatch-orange"></span>SAM3D object meshes</div><p class="inspector-note">The viewer is a geometry inspector for representative frames. Tracking results are shown separately in the video theater below.</p><div class="inspector-links"><a href="interactive-3d/README.md">Viewer README ↗</a><a href="#tracking">Watch tracking ↘</a></div></div>
+      </div>
+    </section>
+
+    <section id="tracking" class="section-shell section-block">
+      <div class="section-heading split-heading"><div><p class="eyebrow">02 · Tracking comparisons</p><h2>Qualitative results<br /><em>across benchmarks.</em></h2></div><p class="section-lede">Four supplementary videos, with the original synchronized reference poses, method panels and per-frame metrics.</p></div>
+      <div class="theater-tabs" role="tablist" aria-label="Tracking examples">
+        <button class="theater-tab is-active" role="tab" aria-selected="true" data-video="01_hot3d_whiteboard_marker.mp4" data-poster="hot3d-marker.webp"><span>HOT3D</span><small>Egocentric sequence 01</small></button>
+        <button class="theater-tab" role="tab" aria-selected="false" data-video="02_hot3d_plate_bamboo.mp4" data-poster="hot3d-plate.webp"><span>HOT3D</span><small>Egocentric sequence 02</small></button>
+        <button class="theater-tab" role="tab" aria-selected="false" data-video="03_ycb_sugar_box.mp4" data-poster="ycb-sugar-box.webp"><span>YCBInEOAT</span><small>Sugar box</small></button>
+        <button class="theater-tab" role="tab" aria-selected="false" data-video="04_ycb_bleach.mp4" data-poster="ycb-bleach.webp"><span>YCBInEOAT</span><small>Bleach</small></button>
+      </div>
+      <div class="theater-player dark-stage"><video id="theater-video" controls playsinline preload="none" poster="assets/posters/hot3d-marker.webp" aria-label="Supplementary benchmark comparison"><source src="assets/videos/01_hot3d_whiteboard_marker.mp4" type="video/mp4" /></video><div class="theater-meta"><span id="theater-title">HOT3D · Egocentric sequence 01</span><div class="playback-controls" aria-label="Benchmark playback speed"><button type="button" data-player="theater-video" data-rate="0.5" aria-pressed="false">0.5×</button><button type="button" data-player="theater-video" data-rate="1" class="is-active" aria-pressed="true">1×</button><a id="download-comparison" href="assets/videos/01_hot3d_whiteboard_marker.mp4" download>Download ↗</a></div></div></div>
+      <p class="media-footnote">Complete original comparison layout · native source timing · all methods shown on the same frames</p>
+    </section>
+
+    <section id="in-the-wild" class="section-shell section-block self-captured-block">
+      <div class="section-heading split-heading"><div><p class="eyebrow">Self-collected sequences</p><h2>Marker and cup.<br /><em>Everyday interaction in 3D.</em></h2></div><p class="section-lede">Continuous excerpts from the final task-scale demonstration: marker manipulation and writing, followed by pouring water into a cup.</p></div>
+      <div class="theater-tabs self-tabs" role="tablist" aria-label="Self-collected examples">
+        <button type="button" class="sample-tab is-active" role="tab" aria-selected="true" data-video="self_marker_taskscale.mp4" data-poster="self-marker.webp" data-title="Marker · cap removal and writing" data-range="Source 00:34.8–00:43.0 · 8.2 s continuous excerpt"><span>Marker</span><small>Cap removal &amp; writing</small></button>
+        <button type="button" class="sample-tab" role="tab" aria-selected="false" data-video="self_cup_pour_taskscale.mp4" data-poster="self-cup.webp" data-title="Cup · pouring and hand interaction" data-range="Source 01:39.0–01:47.4 · 8.4 s continuous excerpt"><span>Cup</span><small>Pouring &amp; hand interaction</small></button>
+      </div>
+      <div class="theater-player dark-stage self-player"><video id="self-video" controls loop muted playsinline preload="none" poster="assets/posters/self-marker.webp" aria-label="Self-collected marker and cup task-scale demonstration"><source src="assets/videos/self_marker_taskscale.mp4" type="video/mp4" /></video><div class="theater-meta"><span id="self-title">Marker · cap removal and writing</span><div class="playback-controls" aria-label="Self-collected playback speed"><button type="button" data-player="self-video" data-rate="0.5" aria-pressed="false">0.5×</button><button type="button" data-player="self-video" data-rate="1" class="is-active" aria-pressed="true">1×</button><a id="download-self" href="assets/videos/self_marker_taskscale.mp4" download>Download ↗</a></div></div></div>
+      <p class="media-footnote"><span id="self-range">Source 00:34.8–00:43.0 · 8.2 s continuous excerpt</span> · original RGB / generated object / scene / camera-trajectory presentation</p>
+    </section>
+
+    <section id="method" class="section-shell section-block method-block">
+      <div class="section-heading"><p class="eyebrow">03 · Method</p><h2>Correspondence, solved<br /><em>over time.</em></h2><p class="section-lede">The three named components in the paper each close a different failure mode: ambiguous matches, incompatible geometric branches, and drifting history.</p></div>
+      <div class="method-overview"><img src="assets/figures/method_overview.webp" alt="GRC-Pose method overview showing scene reconstruction, object generation, GeoCorr-Matcher, FGH-Solver and temporal memory" loading="lazy" /></div>
+      <div class="method-tabs" role="tablist" aria-label="GRC-Pose components">
+        <button class="method-tab is-active" data-method="matcher" role="tab" aria-selected="true"><span class="method-number">01</span><span><strong>GeoCorr-Matcher</strong><small>Pose-conditioned correspondence</small></span></button>
+        <button class="method-tab" data-method="solver" role="tab" aria-selected="false"><span class="method-number">02</span><span><strong>FGH-Solver</strong><small>Factorized geometric hybrid solving</small></span></button>
+        <button class="method-tab" data-method="memory" role="tab" aria-selected="false"><span class="method-number">03</span><span><strong>Posterior-Gated Memory</strong><small>Canonical surface memory</small></span></button>
+      </div>
+      <div class="method-detail" id="method-matcher"><div class="method-copy"><p class="method-label">GeoCorr-Matcher</p><h3>Make identical features pose-aware.</h3><p>Candidate pose embeddings modulate cross-attention so appearance matches are evaluated with geometric context. A reliability decoder predicts matchability and spatial variance for every correspondence.</p><div class="method-stat"><strong>20.34%</strong><span>Inlier@0.1d with pose conditioning + contrastive training</span></div></div><figure><img src="assets/figures/GRC_candidate.webp" alt="Pose-conditioned correspondence visualization" loading="lazy" /><figcaption>Blue links are 0.1d inliers; orange links are outliers.</figcaption></figure></div>
+      <div class="method-detail is-hidden" id="method-solver"><div class="method-copy"><p class="method-label">FGH-Solver</p><h3>Keep geometric hypotheses distinct.</h3><p>The 2D–3D and 3D–3D branches produce complementary pose candidates. GRC-Pose delays their union until geometric support and posterior evidence can select between them.</p><div class="method-stat"><strong>86.1</strong><span>retained hypotheses per frame after delayed solver union</span></div></div><figure><img src="assets/figures/GRC_Solver.webp" alt="Comparison of geometric solving strategies" loading="lazy" /><figcaption>Direct averaging produces an intermediate pose; delayed union preserves modes.</figcaption></figure></div>
+      <div class="method-detail is-hidden" id="method-memory"><div class="method-copy"><p class="method-label">Posterior-Gated Memory</p><h3>Remember the object surface, not a transient image.</h3><p>Reliable observations are anchored to canonical surface coordinates. A learned gate writes only evidence that is supported by the posterior, carrying appearance through occlusion and viewpoint change.</p><div class="method-stat"><strong>26.9%</strong><span>HOT3D Motion retention under the shared 50 px / 0.5d gate</span></div></div><figure><img src="assets/figures/GRC_temporal.webp" alt="Temporal tracking on HOT3D" loading="lazy" /><figcaption>Chronological HOT3D frames with recovered 6D pose axes.</figcaption></figure></div>
+    </section>
+
+    <section id="results" class="section-shell section-block results-block">
+      <div class="section-heading split-heading"><div><p class="eyebrow">04 · Results</p><h2>Strong where motion<br /><em>gets difficult.</em></h2></div><p class="section-lede">All numbers below are taken from the accepted paper and supplementary protocol. Switch panels to keep the comparison readable.</p></div>
+      <div class="result-tabs" role="tablist" aria-label="Quantitative results"><button class="result-tab is-active" data-result="hot3d" role="tab" aria-selected="true">HOT3D · egocentric</button><button class="result-tab" data-result="objects" role="tab" aria-selected="false">YCBInEOAT + LINEMOD</button><button class="result-tab" data-result="runtime" role="tab" aria-selected="false">Runtime &amp; efficiency</button></div>
+      <div class="result-panel" id="result-hot3d"><div class="chart-copy"><p class="method-label">SAM3D CAD · HOT3D</p><h3>Motion retention survives hand-object interaction.</h3><p>GRC-Pose leads the shared comparison in Average Recall and Motion. Motion counts consecutive pairs only when both endpoint poses pass the shared spatial gate.</p><div class="result-callout"><strong>+9.9 pp</strong><span>over Dynhor at the 50 px / 0.5d Motion gate</span></div></div><div class="bar-chart" aria-label="HOT3D motion retention comparison"><div class="bar-row"><span>GRC-Pose</span><div class="bar-track"><i class="bar ours" style="width:100%"></i></div><b>26.9</b></div><div class="bar-row"><span>Dynhor</span><div class="bar-track"><i class="bar dynhor" style="width:63.2%"></i></div><b>17.0</b></div><div class="bar-row"><span>GigaPose</span><div class="bar-track"><i class="bar giga" style="width:44.2%"></i></div><b>11.9</b></div><div class="chart-axis"><span>0</span><span>10</span><span>20</span><span>30 Motion (%)</span></div></div></div>
+      <div class="result-panel is-hidden" id="result-objects"><div class="chart-copy"><p class="method-label">Shared SAM3D CAD comparison</p><h3>Competitive object-centric tracking.</h3><p>Across 20 object identities, GRC-Pose reaches the highest macro ADD-S average and leads LINEMOD ADD-S AUC.</p><div class="result-callout"><strong>79.8%</strong><span>macro ADD-S across YCBInEOAT and LINEMOD</span></div></div><div class="dual-bars"><div class="dual-card"><div class="dual-head"><span>YCBInEOAT</span><strong>67.0</strong></div><div class="mini-track"><i style="width:67%"></i></div><small>ADD-S AUC (%)</small></div><div class="dual-card"><div class="dual-head"><span>LINEMOD</span><strong>86.1</strong></div><div class="mini-track orange"><i style="width:86.1%"></i></div><small>ADD-S AUC (%)</small></div><img src="assets/figures/GRC_main_compare.webp" alt="Qualitative comparison across HOT3D, YCBInEOAT and LINEMOD" loading="lazy" /></div></div>
+      <div class="result-panel is-hidden" id="result-runtime"><div class="chart-copy"><p class="method-label">Stage-resolved cost</p><h3>Fast posterior inference, explicit upstream cost.</h3><p>The reported 831.9 FPS applies to the recurrent posterior stage on one A100. Support construction and recording-local adaptation are reported separately.</p><div class="result-callout"><strong>1.202 ms</strong><span>per frame for the 1.27M-parameter posterior</span></div></div><div class="runtime-list"><div><span>Support construction</span><b>2.061 s/frame</b><small>0.49 FPS · four A100s</small></div><div><span>Local adaptation</span><b>27.23 s</b><small>median per sequence</small></div><div class="runtime-highlight"><span>Posterior inference</span><b>1.202 ms/frame</b><small>831.9 FPS · one A100</small></div></div></div>
+    </section>
+
+    <section class="section-shell section-block open-block">
+      <div class="open-card"><div class="open-copy"><p class="eyebrow">05 · Open source</p><h2>Run the idea.<br /><em>Inspect the geometry.</em></h2><p>This GitHub Pages site and the repository are one GRC-Pose release surface. The README links back here; the repository includes the posterior transport adapter, paper assets, media provenance and browser viewer.</p><div class="open-actions"><a class="button is-primary-action" href="https://github.com/Stefanlov1ez/GRC-Pose" target="_blank" rel="noreferrer">Open repository <span>↗</span></a><a class="button is-ghost-action light-button" href="interactive-3d/README.md">3D viewer README <span>↗</span></a></div></div><div class="quickstart"><div class="quick-level"><span class="level-number">01</span><div><strong>Inspect</strong><p>Launch the browser-native single-frame viewer with the bundled examples.</p><code>python app_3d.py --check</code></div></div><div class="quick-level"><span class="level-number">02</span><div><strong>Reproduce</strong><p>Inspect the recording-local posterior transport adapter documented in the repository README.</p><code>mot_adapter/scripts/run_grc_pose_posterior.py</code></div></div></div></div>
+      <div class="citation-row"><div><p class="method-label">Cite GRC-Pose</p><code>@inproceedings{liu2027grcpose,<br />  title = {GRC-Pose: Generation-Reconstruction Correspondence for Prior-Free 6D Object Pose Tracking},<br />  year = {2027}<br />}</code></div><button class="copy-button" id="copy-citation" type="button">Copy BibTeX</button></div>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="footer-inner"><span>GRC-Pose · Generation–Reconstruction Correspondence</span><span>Project page · <a href="https://github.com/Stefanlov1ez/GRC-Pose" target="_blank" rel="noreferrer">open-source repository ↗</a></span><a href="#top">Back to top ↑</a></div></footer>
+  <script src="site.js"></script>
+</body>
+</html>

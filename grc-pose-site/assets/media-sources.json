@@ -1,0 +1,53 @@
+{
+  "note": "Browser media preserves the original supplementary layouts and continuous excerpts from self-collected task-scale videos. Machine-specific source paths are omitted; source categories, intervals, and edits are recorded below.",
+  "videos": [
+    {
+      "file": "assets/videos/01_hot3d_whiteboard_marker.mp4",
+      "source": "paper supplementary video: 01_hot3d_whiteboard_marker.mp4",
+      "edit": "H.264 / faststart only; original full canvas, all frames and native timing retained",
+      "bytes": 14844583
+    },
+    {
+      "file": "assets/videos/02_hot3d_plate_bamboo.mp4",
+      "source": "paper supplementary video: 02_hot3d_plate_bamboo.mp4",
+      "edit": "H.264 / faststart only; original full canvas, all frames and native timing retained",
+      "bytes": 5948406
+    },
+    {
+      "file": "assets/videos/03_ycb_sugar_box.mp4",
+      "source": "paper supplementary video: 03_ycb_sugar_box.mp4",
+      "edit": "H.264 / faststart only; original full canvas, all frames and native timing retained",
+      "bytes": 3464775
+    },
+    {
+      "file": "assets/videos/04_ycb_bleach.mp4",
+      "source": "paper supplementary video: 04_ycb_bleach.mp4",
+      "edit": "H.264 / faststart only; original full canvas, all frames and native timing retained",
+      "bytes": 1932437
+    },
+    {
+      "file": "assets/videos/tracking_3d_highlight.mp4",
+      "source": "paper supplementary 3D tracking video",
+      "start_sec": 14,
+      "end_sec": 26,
+      "edit": "continuous excerpt, complete original layout",
+      "bytes": 4352544
+    },
+    {
+      "file": "assets/videos/self_marker_taskscale.mp4",
+      "source": "self-collected task-scale demonstration video",
+      "start_sec": 34.8,
+      "end_sec": 43.0,
+      "edit": "continuous excerpt, complete original RGB / mesh / scene / camera-trajectory layout; existing presentation settings retained",
+      "bytes": 16364494
+    },
+    {
+      "file": "assets/videos/self_cup_pour_taskscale.mp4",
+      "source": "self-collected task-scale demonstration video",
+      "start_sec": 99.0,
+      "end_sec": 107.4,
+      "edit": "continuous excerpt, complete original RGB / mesh / scene / camera-trajectory layout; existing presentation settings retained",
+      "bytes": 20772065
+    }
+  ]
+}
