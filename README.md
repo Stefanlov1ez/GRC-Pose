@@ -17,9 +17,9 @@ GRC-Pose estimates continuous 6D object trajectories from monocular RGB video by
 ## Demos
 
 <p align="center">
-  <a href="grc-pose-site/assets/videos/demos/hot3d.mp4"><img src="grc-pose-site/assets/videos/demos/hot3d.gif" alt="HOT3D tracking" width="32%" /></a>
+  <a href="grc-pose-site/assets/videos/demos/hot3d-coffee-pot.mp4"><img src="grc-pose-site/assets/videos/demos/hot3d-coffee-pot.gif" alt="Coffee pot tracking on HOT3D" width="32%" /></a>
   <a href="grc-pose-site/assets/videos/demos/marker.mp4"><img src="grc-pose-site/assets/videos/demos/marker.gif" alt="Marker tracking" width="32%" /></a>
-  <a href="grc-pose-site/assets/videos/demos/cup.mp4"><img src="grc-pose-site/assets/videos/demos/cup.gif" alt="Cup tracking" width="32%" /></a>
+  <a href="grc-pose-site/assets/videos/demos/console.mp4"><img src="grc-pose-site/assets/videos/demos/console.gif" alt="Handheld console tracking" width="32%" /></a>
 </p>
 
 ## Run the bundled demo
