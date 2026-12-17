@@ -61,16 +61,18 @@
     {
       "file": "assets/videos/demos/marker.mp4",
       "source": "mot_adapter/demo_runs/hoi902_4_marker_uncapped_final_v30/artifacts/tracking_overlay.mp4",
-      "start_sec": 8,
-      "end_sec": 12,
-      "edit": "continuous uncapped-marker tracking excerpt before writing; no added text or layout"
+      "start_sec": 28.0,
+      "end_sec": 32.333333,
+      "edit": "Writing on a whiteboard. MP4 at source speed. GIF retains all frames at 120 ms per frame.",
+      "source_fps": 3
     },
     {
       "file": "assets/videos/demos/cup.mp4",
       "source": "mot_adapter/demo_runs/hoi902_4_cup_carry_final_v1/artifacts/tracking_overlay.mp4",
-      "start_sec": 12,
-      "end_sec": 20,
-      "edit": "continuous cup-only carrying excerpt; kettle-pouring segment omitted; no added text or layout"
+      "start_sec": 10.5,
+      "end_sec": 19.5,
+      "edit": "Carrying a cup through the doorway. MP4 at source speed. GIF retains all frames at 120 ms per frame.",
+      "source_fps": 2
     }
   ]
 }
