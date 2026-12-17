@@ -26,10 +26,14 @@
     <a href="#inspector"><svg viewBox="0 0 24 24" stroke="#235581" fill="none" stroke-width="2"><path d="M2 7l10-5 10 5v10l-10 5-10-5zM2 7l10 5 10-5M12 12v10"/></svg>Demo</a>
   </nav>
   <div class="hero-bg" aria-hidden="true"></div>
-  <a class="cue" href="#s-tldr" aria-label="Scroll to video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></a>
+  <a class="cue" href="#abstract" aria-label="Scroll to abstract and teaser"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></a>
 </header>
 <nav class="rail" aria-label="Sections"></nav>
 <main>
+  <section id="abstract" data-nav="Abstract"><h2>Abstract</h2>
+    <p class="abstract">Prior-free 6D object pose tracking seeks to recover the trajectory of an unseen object from a single RGB video without object-specific CAD models, posed reference images, or pose annotations. Geometric foundation models provide complementary object-centric and scene-centric cues, yet SAM3D CAD is indexed by an arbitrary object-local surface parameterization, whereas reconstructed evidence is expressed in a sequence-specific world frame with partial surface coverage. To exploit this complementarity, we formulate tracking as generation-reconstruction correspondence and introduce GRC-Pose, a correspondence-based framework that combines learned correspondence prediction with robust pose estimation. Concretely, GeoCorr-Matcher estimates weighted object-scene correspondences and per-match uncertainty for each pose candidate. FGH-Solver integrates these matches through multiple robust geometric estimators and sequence-level posterior inference, while a posterior-gated memory retains only inlier-supported observations through occlusion and viewpoint change. Extensive evaluation shows that with SAM3D CAD, GRC-Pose achieves state-of-the-art Average Recall and motion retention on HOT3D, improving the latter by 58% over prior art. On classical benchmarks including YCBInEOAT and LINEMOD, it remains highly competitive.</p>
+    <figure><a href="assets/figures/teaser.webp" target="_blank" rel="noopener"><img src="assets/figures/teaser.webp" width="3200" height="1735" alt="A generated object model supplies complete geometry. Scene reconstruction provides the camera trajectory and the visible surface." loading="lazy"></a><figcaption>A generated object model supplies complete geometry. Scene reconstruction provides the camera trajectory and the visible surface.</figcaption></figure>
+  </section>
   <section id="s-tldr" class="bleed band" data-nav="TL;DR">
     <h2>TL;DR</h2>
     <p class="tldr"><span>Viewpoint and occlusion change which parts of an object we see in an RGB video.</span> <span>GRC-Pose recovers 6D motion by matching visible surfaces to the same generated 3D model.</span></p>
@@ -93,18 +97,34 @@
     </section>
   </div>
   <div class="part" data-part="Method">
-    <section id="abstract" data-nav="Abstract"><h2>Abstract</h2>
-      <p class="abstract">Prior-free 6D object pose tracking seeks to recover the trajectory of an unseen object from a single RGB video without object-specific CAD models, posed reference images, or pose annotations. Geometric foundation models provide complementary object-centric and scene-centric cues, yet SAM3D CAD is indexed by an arbitrary object-local surface parameterization, whereas reconstructed evidence is expressed in a sequence-specific world frame with partial surface coverage. To exploit this complementarity, we formulate tracking as generation-reconstruction correspondence and introduce GRC-Pose, a correspondence-based framework that combines learned correspondence prediction with robust pose estimation. Concretely, GeoCorr-Matcher estimates weighted object-scene correspondences and per-match uncertainty for each pose candidate. FGH-Solver integrates these matches through multiple robust geometric estimators and sequence-level posterior inference, while a posterior-gated memory retains only inlier-supported observations through occlusion and viewpoint change. Extensive evaluation shows that with SAM3D CAD, GRC-Pose achieves state-of-the-art Average Recall and motion retention on HOT3D, improving the latter by 58% over prior art. On classical benchmarks including YCBInEOAT and LINEMOD, it remains highly competitive.</p>
-      <figure><a href="assets/figures/teaser.webp" target="_blank" rel="noopener"><img src="assets/figures/teaser.webp" width="3200" height="1735" alt="A generated object model supplies complete geometry. Scene reconstruction provides the camera trajectory and the visible surface." loading="lazy"></a><figcaption>A generated object model supplies complete geometry. Scene reconstruction provides the camera trajectory and the visible surface.</figcaption></figure>
-    </section>
     <section id="method" data-nav="Framework"><h2>Generation–Reconstruction Correspondence</h2>
-      <figure><a href="assets/figures/method_overview.webp" target="_blank" rel="noopener"><img src="assets/figures/method_overview.webp" width="3200" height="1788" alt="GeoCorr-Matcher links object points to the scene. FGH-Solver scores pose hypotheses over time and updates the surface memory." loading="lazy"></a><figcaption>GeoCorr-Matcher links object points to the scene. FGH-Solver scores pose hypotheses over time and updates the surface memory.</figcaption></figure>
+      <figure><a class="pipeline" aria-label="Open the complete framework and both module diagrams" href="assets/figures/method_overview.webp" target="_blank" rel="noopener"><img src="assets/figures/method_overview.webp" width="3200" height="1788" alt="GeoCorr-Matcher links object points to the scene. FGH-Solver scores pose hypotheses over time and updates the surface memory." loading="lazy"></a><figcaption>GeoCorr-Matcher links object points to the scene. FGH-Solver scores pose hypotheses over time and updates the surface memory.</figcaption></figure>
     </section>
-    <section id="matcher" data-nav="GeoCorr-Matcher"><h2>GeoCorr-Matcher</h2>
-      <figure><a href="assets/figures/GRC_candidate.webp" target="_blank" rel="noopener"><img src="assets/figures/GRC_candidate.webp" width="3006" height="1396" alt="Conditioning the matches on a candidate pose changes how the visible surface aligns with the generated model." loading="lazy"></a><figcaption>Conditioning the matches on a candidate pose changes how the visible surface aligns with the generated model.</figcaption></figure>
+    <section id="matcher" data-nav="GeoCorr-Matcher">
+      <h2>GeoCorr-Matcher</h2>
+      <figure class="module">
+        <a class="architecture" href="assets/figures/matcher-architecture.webp" target="_blank" rel="noopener">
+          <img src="assets/figures/matcher-architecture.webp" width="2340" height="1116" alt="GeoCorr-Matcher combines pose, scene and object features to predict correspondences and their reliability." loading="lazy">
+        </a>
+        <h3>Pose conditioning</h3>
+        <a href="assets/figures/GRC_candidate.webp" target="_blank" rel="noopener">
+          <img src="assets/figures/GRC_candidate.webp" width="3006" height="1396" alt="Cup and marker correspondences with and without pose conditioning, alongside the input and ground truth." loading="lazy">
+        </a>
+        <figcaption>Pose conditioning reduces outliers (orange) and retains more inliers (blue).</figcaption>
+      </figure>
     </section>
-    <section id="solver" data-nav="FGH-Solver"><h2>FGH-Solver</h2>
-      <figure><a href="assets/figures/GRC_Solver.webp" target="_blank" rel="noopener"><img src="assets/figures/GRC_Solver.webp" width="3200" height="1108" alt="GRC-Pose retains both 2D–3D and 3D–3D hypotheses until the temporal filter can use evidence from adjacent frames." loading="lazy"></a><figcaption>GRC-Pose retains both 2D–3D and 3D–3D hypotheses until the temporal filter can use evidence from adjacent frames.</figcaption></figure>
+    <section id="solver" data-nav="FGH-Solver">
+      <h2>FGH-Solver</h2>
+      <figure class="module">
+        <a class="architecture" href="assets/figures/solver-architecture.webp" target="_blank" rel="noopener">
+          <img src="assets/figures/solver-architecture.webp" width="2187" height="1206" alt="FGH-Solver generates pose hypotheses, filters them across frames and refines the selected rotation." loading="lazy">
+        </a>
+        <h3>Solver variants</h3>
+        <a href="assets/figures/GRC_Solver.webp" target="_blank" rel="noopener">
+          <img src="assets/figures/GRC_Solver.webp" width="3200" height="1108" alt="Box and mug poses estimated by each solver alone, by direct averaging and by the full method, alongside the input and ground truth." loading="lazy">
+        </a>
+        <figcaption>Direct averaging merges two distinct poses. GRC-Pose scores them separately over time.</figcaption>
+      </figure>
     </section>
   </div>
   <section id="bibtex" class="bleed band" data-nav="BibTeX"><h2>BibTeX</h2>
