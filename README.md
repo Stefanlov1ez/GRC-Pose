@@ -16,13 +16,11 @@ GRC-Pose estimates continuous 6D object trajectories from monocular RGB video by
 
 ## Demos
 
-<table align="center">
-  <tr>
-    <td width="33%"><video src="https://raw.githubusercontent.com/Stefanlov1ez/GRC-Pose/main/grc-pose-site/assets/videos/demos/hot3d.mp4" poster="https://raw.githubusercontent.com/Stefanlov1ez/GRC-Pose/main/grc-pose-site/assets/videos/demos/hot3d-poster.jpg" controls muted playsinline preload="none" width="100%"></video></td>
-    <td width="33%"><video src="https://raw.githubusercontent.com/Stefanlov1ez/GRC-Pose/main/grc-pose-site/assets/videos/demos/marker.mp4" poster="https://raw.githubusercontent.com/Stefanlov1ez/GRC-Pose/main/grc-pose-site/assets/videos/demos/marker-poster.jpg" controls muted playsinline preload="none" width="100%"></video></td>
-    <td width="33%"><video src="https://raw.githubusercontent.com/Stefanlov1ez/GRC-Pose/main/grc-pose-site/assets/videos/demos/cup.mp4" poster="https://raw.githubusercontent.com/Stefanlov1ez/GRC-Pose/main/grc-pose-site/assets/videos/demos/cup-poster.jpg" controls muted playsinline preload="none" width="100%"></video></td>
-  </tr>
-</table>
+<p align="center">
+  <a href="grc-pose-site/assets/videos/demos/hot3d.mp4"><img src="grc-pose-site/assets/videos/demos/hot3d.gif" alt="HOT3D tracking" width="32%" /></a>
+  <a href="grc-pose-site/assets/videos/demos/marker.mp4"><img src="grc-pose-site/assets/videos/demos/marker.gif" alt="Marker tracking" width="32%" /></a>
+  <a href="grc-pose-site/assets/videos/demos/cup.mp4"><img src="grc-pose-site/assets/videos/demos/cup.gif" alt="Cup tracking" width="32%" /></a>
+</p>
 
 ## Run the bundled demo
 
