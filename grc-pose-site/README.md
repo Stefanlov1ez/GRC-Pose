@@ -4,7 +4,7 @@ Project page: <https://stefanlov1ez.github.io/GRC-Pose/>
 
 Repository: <https://github.com/Stefanlov1ez/GRC-Pose>
 
-This directory is the GitHub Pages artifact for GRC-Pose. It contains the project page, the paper figures and videos, and a lazy-loaded single-frame 3D inspector.
+This directory is the GitHub Pages artifact for GRC-Pose. It contains the project page, the paper figures and videos, and an interactive 3D gallery with 16 recorded keyframes per example.
 
 ## Preview locally
 
@@ -15,11 +15,13 @@ cd grc-pose-site
 python -m http.server 4173
 ```
 
-Open <http://127.0.0.1:4173/>. The 3D inspector loads after clicking **Explore in 3D** and uses the bundled browser viewer under `interactive-3d/`.
+Open <http://127.0.0.1:4173/>. In **3D Demo**, choose an **Example** and drag **Keyframe** to inspect its RGB image, point cloud and tracked meshes.
 
 ## Video presentation
 
-The 86-second project film opens the page below the title. The 3D tracking section follows the paper supplement layout: RGB input and object information on the left, reconstructed scene and aligned generated geometry on the right. The highlight is a continuous 12-second excerpt (14–26 s) of the supplementary 3D tracking video.
+The 94-second project film appears under **TL;DR**. At 76 seconds, the whiteboard and pouring clips show the original RGB video, a close-up of the projected SAM 3D mesh, and the reconstructed scene. At 84 seconds, each of four HOT3D examples pairs a 3D trajectory with its projected box and axes in the camera view.
+
+The separate 3D tracking highlight covers 14–26 seconds of the supplementary video. It shows the RGB input and a close-up of the tracked object next to the reconstructed scene.
 
 The four benchmark comparison clips retain their complete source canvases, frames, playback timing, method labels, and embedded metrics. They are transcoded to H.264 with `faststart` for browser playback.
 
@@ -30,9 +32,9 @@ The two self-collected examples are continuous excerpts from task-scale videos:
 | Marker | 34.8–43.0 s | 8.2 s | Cap removal and writing; RGB inset, generated object, 3D scene, camera trajectory |
 | Cup | 99.0–107.4 s | 8.4 s | Pouring and hand interaction; RGB inset, generated objects, 3D scene, camera trajectory |
 
-Both excerpts retain their original 1920 × 1080 canvas, 10 fps, and presentation layout. The manifest records source descriptions and edit intervals without exposing machine-specific paths.
+Both excerpts retain their original 1920 × 1080 canvas at 10 fps, with the RGB input, segmentation, and object close-up beside the 3D view. The manifest records source descriptions and edit intervals without exposing machine-specific paths.
 
-To regenerate web media, provide the original supplementary directory and self-collected source video:
+To transcode the original source clips into a separate checkout, provide the supplementary directory and self-collected source video. The script writes the original layouts and does not recreate the edited film or custom crops.
 
 ```bash
 python grc-pose-site/scripts/prepare_video_media.py \
@@ -43,4 +45,4 @@ python grc-pose-site/scripts/prepare_video_media.py \
 
 The preparation helper requires `ffmpeg` and Pillow (`python -m pip install Pillow`).
 
-Drag the divider to compare two tiles of the same benchmark frame. The All methods link opens the original comparison video. The 3D inspector loads its WebGL and data bundle only when activated.
+Choose a baseline to compare synchronized videos side by side. Select **Wipe** to drag the divider across the same frame. The 3D viewer loads point clouds in small groups as you move through the sequence.

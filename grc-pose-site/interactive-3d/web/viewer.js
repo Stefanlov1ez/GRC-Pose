@@ -10,12 +10,12 @@ const VIEWER_FROM_CAMERA = new THREE.Matrix4().set(
   0, 0, 0, 1
 );
 const OBJECT_LABELS = {
-  mug_white: "White Mug",
+  mug_white: "Mug",
   keyboard: "Keyboard",
   mouse: "Mouse",
   dino_toy: "Dinosaur",
   dumbbell_5lb: "Dumbbell",
-  plate_bamboo: "Bamboo Plate",
+  plate_bamboo: "Plate",
   cellphone: "Phone",
 };
 const byId = (id) => document.getElementById(id);
@@ -128,7 +128,8 @@ function preloadSceneChunk(resources, chunkIndex) {
   loadSceneChunk(resources, chunkIndex).catch((error) => console.warn("Scene prefetch failed:", error));
 }
 
-function setStatus(text) {
+function setStatus(text, error = false) {
+  ui.status.classList.toggle("error", error);
   ui.status.textContent = text;
 }
 
@@ -170,6 +171,7 @@ function initRenderer() {
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
+    if (state.resources?.focus) frameObjects();
   };
   new ResizeObserver(resize).observe(ui.viewport);
   resize();
@@ -384,7 +386,7 @@ function updateCameraGuide() {
   if (!resources) return;
   const frame = state.frame;
   const { frustum, frustumPositions } = resources.cameraGuide;
-  frustum.visible = layerState.frustum;
+  frustum.visible = layerState.frustum && Boolean(resources.meshes[0].trajectories.size);
   const intrinsicOffset = frame * 9;
   const intrinsic = resources.cameraIntrinsics.subarray(intrinsicOffset, intrinsicOffset + 9);
   const bounds = resources.currentBounds;
@@ -443,7 +445,7 @@ function updateDetails() {
   const rawFrame = state.resources.meta.frame_indices[state.frame];
   ui.frameRange.value = String(state.frame);
   ui.frameValue.value = `${state.frame + 1}/${frameCount}`;
-  setStatus(`Keyframe ${state.frame + 1}/${frameCount} (recorded frame ${rawFrame}). Current-frame VGGT support and SAM3D meshes update locally.`);
+  setStatus(`Keyframe ${state.frame + 1}/${frameCount} (recorded frame ${rawFrame}).`);
 }
 
 function setFrame(value) {
@@ -453,13 +455,17 @@ function setFrame(value) {
   const chunkIndex = sceneChunkIndexForFrame(resources.meta, target);
   if (!resources.sceneChunks.has(chunkIndex)) {
     state.pendingFrame = target;
-    setStatus("Loading current-frame VGGT support...");
+    ui.frameValue.value = "…";
+    setStatus("Loading keyframe...");
     loadSceneChunk(resources, chunkIndex).then(() => {
-      if (state.resources !== resources || state.pendingFrame === null) return;
-      const pendingFrame = state.pendingFrame;
+      if (state.resources === resources && state.pendingFrame === target) setFrame(target);
+    }).catch((error) => {
+      if (state.resources !== resources || state.pendingFrame !== target) return;
       state.pendingFrame = null;
-      setFrame(pendingFrame);
-    }).catch((error) => setStatus(`Could not load scene support: ${error.message}`));
+      updateDetails();
+      setStatus("Could not load frame. Move the slider to retry.", true);
+      console.error(error);
+    });
     return;
   }
   state.pendingFrame = null;
@@ -467,35 +473,63 @@ function setFrame(value) {
   updatePoints();
   updateCameraGuide();
   updateMeshes();
+  if (!resources.meshes[0].trajectories.size) frameObjects();
   drawRGBInset();
   updateDetails();
   preloadSceneChunk(resources, chunkIndex + 1);
 }
 
+// Keep the tracked objects in view while preserving the user's orbit and zoom.
+function frameObjects() {
+  const resources = state.resources;
+  const bounds = new THREE.Box3();
+  for (const { mesh } of resources.meshes) {
+    if (mesh.visible) bounds.expandByObject(mesh, true);
+  }
+  if (bounds.isEmpty()) return;
+  const center = bounds.getCenter(new THREE.Vector3());
+  const { width, height } = renderer.domElement.getBoundingClientRect();
+  const top = Math.min(height * 0.36, 148);
+  camera.setViewOffset(width, height, 0, -top / 2, width, height);
+
+  // Fit the visible meshes below the controls in the current viewing direction.
+  const back = resources.focus
+    ? camera.position.clone().sub(orbit.target).normalize()
+    : center.clone().normalize().negate();
+  const right = new THREE.Vector3().crossVectors(camera.up, back).normalize();
+  const up = new THREE.Vector3().crossVectors(back, right);
+  const halfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
+  const horizontal = halfFov * camera.aspect * 0.76;
+  const vertical = halfFov * (1 - top / height) * 0.77;
+  let distance = 0.08;
+  const vertex = new THREE.Vector3();
+  for (const { mesh } of resources.meshes) {
+    if (!mesh.visible) continue;
+    const positions = mesh.geometry.attributes.position;
+    for (let i = 0; i < positions.count; ++i) {
+      vertex.fromBufferAttribute(positions, i).applyMatrix4(mesh.matrixWorld).sub(center);
+      const x = Math.abs(vertex.dot(right)) / horizontal;
+      const y = Math.abs(vertex.dot(up)) / vertical;
+      distance = Math.max(distance, vertex.dot(back) + Math.max(x, y));
+    }
+  }
+  const previous = resources.focus;
+  const offset = previous
+    ? camera.position.clone().sub(orbit.target).multiplyScalar(distance / previous.distance)
+    : back.multiplyScalar(distance);
+  const pan = previous ? orbit.target.clone().sub(previous.center) : new THREE.Vector3();
+  orbit.target.copy(center).add(pan);
+  camera.position.copy(orbit.target).add(offset);
+  resources.focus = { center, distance };
+  orbit.update();
+}
+
 function resetView() {
   const resources = state.resources;
-  if (!resources) return;
-  const boundsMin = resources.currentBounds?.min;
-  const boundsMax = resources.currentBounds?.max;
-  if (!boundsMin || !boundsMax) return;
-  const center = new THREE.Vector3(
-    (boundsMin[0] + boundsMax[0]) * 0.5,
-    (boundsMin[1] + boundsMax[1]) * 0.5,
-    (boundsMin[2] + boundsMax[2]) * 0.5
-  );
-  const extent = Math.max(0.6, Math.hypot(boundsMax[0] - boundsMin[0], boundsMax[1] - boundsMin[1], boundsMax[2] - boundsMin[2]));
-  if (resources.meshes[0].trajectories.size) {
-    // Keep the optical center fixed so the first view shows the input projection.
-    const target = new THREE.Box3().setFromObject(resources.meshes[0].mesh).getCenter(new THREE.Vector3());
-    camera.position.set(0, 0, 0);
-    state.pointSize = 1.65;
-    resources.points.points.material.size = state.pointSize;
-    orbit.target.copy(target);
-    orbit.update();
-    return;
-  }
-  camera.position.set(center.x + extent * 0.82, center.y - extent * 1.05, center.z + extent * 0.72);
-  orbit.target.copy(center);
+  if (!resources?.meshes[0].trajectories.size) return;
+  const target = new THREE.Box3().setFromObject(resources.meshes[0].mesh).getCenter(new THREE.Vector3());
+  camera.position.set(0, 0, 0);
+  orbit.target.copy(target);
   orbit.update();
 }
 
@@ -503,7 +537,9 @@ async function loadCase(meta) {
   state.frame = 0;
   state.pendingFrame = null;
   setControlsDisabled(true);
-  setStatus("Loading current-frame VGGT support...");
+  setStatus("Loading example...");
+  ui.frameValue.value = "…";
+  ui.frameRange.value = "0";
   clearResources();
   const group = new THREE.Group();
   root.add(group);
@@ -537,16 +573,17 @@ async function loadCase(meta) {
     makePoints(state.resources);
     makeCameraGuide(state.resources);
     await loadSceneChunk(state.resources, 0);
-    preloadSceneChunk(state.resources, 1);
     const capacity = meta.point_capacity;
     state.pointLimit = Math.min(75000, capacity);
+    state.pointSize = trajectories.size ? 1.65 : 2.0;
     ui.frameRange.max = String(meta.frame_count - 1);
     setFrame(0);
     resetView();
     setControlsDisabled(false);
   } catch (error) {
+    ui.select.disabled = false;
     root.remove(group);
-    setStatus(`Could not load viewer assets: ${error.message}`);
+    setStatus("Could not load example. Select another example or reload the page.", true);
     throw error;
   }
 }
@@ -570,7 +607,7 @@ function bindControls() {
       return;
     }
     const meta = state.current.cases.find((caseMeta) => caseMeta.id === ui.select.value);
-    if (meta) loadCase(meta);
+    if (meta) loadCase(meta).catch(console.error);
   });
 }
 
@@ -587,7 +624,7 @@ async function main() {
   initRenderer();
   bindControls();
   animate();
-  const response = await fetch(assetURL("manifest.json"));
+  const response = await fetch(assetURL("manifest.json"), {cache: "no-cache"});
   if (!response.ok) throw new Error("Could not load viewer manifest");
   state.current = await response.json();
   state.current.cases.forEach((meta) => {
@@ -610,7 +647,7 @@ new IntersectionObserver(([entry]) => {
     started = true;
     main().catch((error) => {
       console.error(error);
-      setStatus(`Viewer initialization failed: ${error.message}`);
+      setStatus("Could not start the 3D viewer. Check WebGL support and reload the page.", true);
     });
   }, 250);
 }).observe(document.documentElement);

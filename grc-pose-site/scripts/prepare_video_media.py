@@ -101,7 +101,13 @@ def main():
         'note': 'Browser media preserves the original supplementary layouts and continuous excerpts from self-collected task-scale videos. Machine-specific source paths are omitted; source categories, intervals, and edits are recorded below.',
         'videos': records,
     }
-    (SITE / 'assets/media-sources.json').write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + '\n')
+    # The independently rendered comparison pairs are not transcoded here.
+    previous = SITE / 'assets/media-sources.json'
+    if previous.exists():
+        comparisons = json.loads(previous.read_text()).get('comparisons')
+        if comparisons:
+            manifest['comparisons'] = comparisons
+    previous.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + '\n')
 
 
 if __name__ == '__main__':

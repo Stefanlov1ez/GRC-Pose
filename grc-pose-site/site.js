@@ -14,7 +14,7 @@ if (!RM) {
     // Shown once in view, or once scrolled past (a fast scroll or a jump can skip the moment it enters).
     for (const e of es) if (e.isIntersecting || e.boundingClientRect.top < 0) { e.target.classList.add("in"); rise.unobserve(e.target); }
   }, { rootMargin: "0px 0px -8% 0px" });
-  document.querySelectorAll("main section").forEach((s) => { s.classList.add("rise"); rise.observe(s); });
+  document.querySelectorAll("main section:not(#compare)").forEach((s) => { s.classList.add("rise"); rise.observe(s); });
 
   const hero = document.querySelector(".hero");
   let queued = false;
@@ -90,30 +90,35 @@ const baseline = qs('#baseline');
 const split = qs('#split');
 const scrub = qs('#scrub');
 const play = qs('#play');
-let cols = 4;
+const layout = qs('#layout');
+const outside = qs('#outside');
+// Inclusive frame ranges where a predicted mesh lies entirely outside the shared crop.
+const offscreen = {
+  'comparison/mug': {2: [[0, 200]], 3: [[0, 152]], 5: [[0, 8], [92, 132]]},
+  'comparison/sugar': {3: [[157, 240]]}
+};
+let clip = 'comparison/mug';
+let mediaTime = 0;
+let userPaused = RM;
 
-// Each method uses a different tile of one encoded frame. Crop out the source captions.
+// Play a synchronized pair natively. Only the interactive wipe needs a canvas.
 function draw() {
   if (source.readyState < 2) return;
-  const hot = source.videoHeight === 1024;
-  const w = hot ? 506 : 640, h = hot ? 387 : 381;
-  if (canvas.width !== w) {canvas.width = w; canvas.height = h;}
-  function tile(index) {
-    const x = (index % cols) * 640 + (hot ? 67 : 0);
-    const y = Math.floor(index / cols) * source.videoHeight / 2 + (hot ? 86 : 96);
-    ctx.drawImage(source, x, y, w, h, 0, 0, w, h);
+  const paired = wipe.classList.contains('paired');
+  if (!paired) {
+    const w = source.videoWidth / 2, h = source.videoHeight;
+    const left = Math.round(w * split.value / 100);
+    if (left) ctx.drawImage(source, 0, 0, left, h, 0, 0, left, h);
+    if (left < w) ctx.drawImage(source, w + left, 0, w - left, h, left, 0, w - left, h);
   }
-  tile(1);
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(0, 0, w * split.value / 100, h);
-  ctx.clip();
-  tile(Number(baseline.value));
-  ctx.restore();
-  scrub.value = source.currentTime / source.duration * 1000;
+  const frame = Math.round(mediaTime * 30);
+  const ranges = offscreen[clip]?.[baseline.value] ?? [];
+  outside.hidden = (!paired && split.value < 25) || !ranges.some(([a,b]) => frame >= a && frame <= b);
+  if (Number.isFinite(source.duration)) scrub.value = mediaTime / source.duration * 1000;
 }
 let frameRequest;
-function tick() {
+function tick(now, metadata) {
+  mediaTime = metadata?.mediaTime ?? source.currentTime;
   draw();
   if (!source.paused) {
     frameRequest = source.requestVideoFrameCallback ? source.requestVideoFrameCallback(tick) : requestAnimationFrame(tick);
@@ -123,13 +128,34 @@ function stopDrawing() {
   if (frameRequest === undefined) return;
   if (source.cancelVideoFrameCallback) source.cancelVideoFrameCallback(frameRequest);
   else cancelAnimationFrame(frameRequest);
+  frameRequest = undefined;
 }
-source.onloadeddata = source.onseeked = draw;
+source.onloadeddata = source.onseeked = () => { mediaTime = source.currentTime; draw(); };
 source.onplaying = () => { play.textContent = 'Pause'; stopDrawing(); tick(); };
 source.onpause = () => { play.textContent = 'Play'; stopDrawing(); };
-play.onclick = () => source.paused ? source.play() : source.pause();
+play.onclick = () => {
+  userPaused = !source.paused;
+  if (userPaused) source.pause();
+  else source.play().catch(() => {});
+};
+function loadPair(time) {
+  stopDrawing();
+  outside.hidden = true;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  source.preload = 'auto';
+  source.removeAttribute('poster');
+  source.src = 'assets/videos/' + clip + '-' + baseline.value + '.mp4';
+  source.onloadedmetadata = () => { if (time > 0) source.currentTime = time; };
+  if (!userPaused) source.play().catch(() => {});
+}
 baseline.onchange = () => {
-  qs('#left-label').textContent = baseline.selectedOptions[0].text;
+  qs('#left-label').textContent = baseline.selectedOptions[0].text.replace(' (tracking)', '');
+  loadPair(source.currentTime);
+};
+layout.onclick = () => {
+  const paired = wipe.classList.toggle('paired');
+  layout.setAttribute('aria-pressed', String(!paired));
+  split.hidden = paired;
   draw();
 };
 split.oninput = () => { wipe.style.setProperty('--split', split.value + '%'); draw(); };
@@ -140,32 +166,38 @@ document.querySelectorAll('.picker button').forEach(button => {
   button.onclick = () => {
     const video = button.closest('section').querySelector('video');
     for (const other of button.parentNode.children) other.setAttribute('aria-pressed', String(other === button));
-    video.src = 'assets/videos/' + button.dataset.video + '.mp4';
     if (video === source) {
-      cols = Number(button.dataset.cols);
-      qs('#original').href = source.src;
-      for (const item of baseline.options) item.disabled = Number(item.value) >= cols * 2;
-      if (baseline.selectedOptions[0].disabled) baseline.value = '2';
-      baseline.onchange();
+      if (clip === button.dataset.video) return;
+      clip = button.dataset.video;
+      scrub.value = 0;
+      loadPair(0);
+      return;
     } else {
+      video.src = 'assets/videos/' + button.dataset.video + '.mp4';
       video.poster = 'assets/posters/' + button.dataset.poster + '.webp';
       video.setAttribute('aria-label',button.textContent);
     }
     video.play().catch(() => {});
   };
 });
+let autoStart;
 const visible = new IntersectionObserver(entries => {
   for (const entry of entries) {
     const video = entry.target === wipe ? source : entry.target;
+    if (video === source) clearTimeout(autoStart);
     if (entry.intersectionRatio < .2) video.pause();
-    else if (!RM && video.muted) video.play().catch(() => {});
-    else if (video === source && video.readyState === 0) video.load();
+    else if (video === source && !userPaused && !video.currentTime) {
+      // Decode the opening frame while the section scrolls into place.
+      source.preload = 'auto';
+      autoStart = setTimeout(() => {
+        if (!userPaused) source.play().catch(() => {});
+      }, document.readyState === "complete" ? 250 : 1200);
+    }
+    else if ((video === source ? !userPaused : !RM) && video.muted) video.play().catch(() => {});
+    else if (video === source && video.readyState === 0) { video.preload = 'auto'; video.load(); }
   }
 }, {threshold: [.2]});
 document.querySelectorAll('section > video, .wipe').forEach(node => visible.observe(node));
-qs('#load-inspector').onclick = () => {
-  qs('.viewer').replaceChildren(el('iframe', {title:'Interactive GRC-Pose 3D inspector',src:'interactive-3d/web/index.html',allowfullscreen:''}));
-};
 qs('.copy').onclick = async function () {
   const code = qs('pre code');
   try {

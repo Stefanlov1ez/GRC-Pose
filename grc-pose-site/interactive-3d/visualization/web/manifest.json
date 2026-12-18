@@ -1,8 +1,8 @@
 {
-  "viewer": "browser-native single-frame VGGT scene and SAM3D object viewer",
+  "viewer": "Interactive GRC-Pose tracking with VGGT scene points and SAM 3D meshes",
   "confidence": "VGGT depth confidence at the 50th percentile with relative depth-edge suppression",
   "foreground": "SAM3 foreground pixels are removed from scene support when the matching CAD is visible",
-  "sampling": "one representative recorded frame per example",
+  "sampling": "Selected recorded frames in chronological order",
   "cases": [
     {
       "id": "multi_object",
@@ -11,17 +11,61 @@
         "keyboard",
         "mouse"
       ],
-      "frame_count": 1,
+      "frame_count": 16,
       "frame_indices": [
-        1075
+        1075,
+        1120,
+        1195,
+        1280,
+        1475,
+        1515,
+        1655,
+        2035,
+        2460,
+        2780,
+        2920,
+        3110,
+        3270,
+        3470,
+        3630,
+        3885
       ],
-      "frame_stride": 0,
       "point_capacity": 75000,
       "scene_counts": [
+        75000,
+        75000,
+        75000,
+        75000,
+        75000,
+        75000,
+        75000,
+        75000,
+        75000,
+        75000,
+        75000,
+        75000,
+        75000,
+        75000,
+        75000,
         75000
       ],
       "sam3_masked_pixels": [
-        4975
+        4975,
+        4429,
+        13773,
+        7254,
+        4393,
+        1117,
+        1043,
+        870,
+        1264,
+        9973,
+        10820,
+        14816,
+        15017,
+        7528,
+        11665,
+        10942
       ],
       "scene_bounds_min": [
         -2.09375,
@@ -39,6 +83,30 @@
           "frame_count": 1,
           "scene_xyz": "scene_xyz_000.u16",
           "scene_rgb": "scene_rgb_000.u8"
+        },
+        {
+          "start_frame": 1,
+          "frame_count": 3,
+          "scene_xyz": "scene_xyz_001.u16",
+          "scene_rgb": "scene_rgb_001.u8"
+        },
+        {
+          "start_frame": 4,
+          "frame_count": 4,
+          "scene_xyz": "scene_xyz_002.u16",
+          "scene_rgb": "scene_rgb_002.u8"
+        },
+        {
+          "start_frame": 8,
+          "frame_count": 4,
+          "scene_xyz": "scene_xyz_003.u16",
+          "scene_rgb": "scene_rgb_003.u8"
+        },
+        {
+          "start_frame": 12,
+          "frame_count": 4,
+          "scene_xyz": "scene_xyz_004.u16",
+          "scene_rgb": "scene_rgb_004.u8"
         }
       ],
       "camera_centers": "camera_centers.f32",
@@ -46,8 +114,8 @@
       "camera_intrinsics": "camera_intrinsics.f32",
       "rgb_atlas": {
         "path": "rgb_atlas.webp",
-        "columns": 1,
-        "rows": 1,
+        "columns": 4,
+        "rows": 4,
         "width": 192,
         "height": 192
       },
@@ -90,17 +158,61 @@
         "dino_toy",
         "dumbbell_5lb"
       ],
-      "frame_count": 1,
+      "frame_count": 16,
       "frame_indices": [
-        2370
+        2370,
+        2575,
+        2595,
+        2705,
+        2725,
+        2765,
+        2845,
+        2880,
+        2985,
+        3115,
+        3350,
+        3505,
+        3645,
+        3725,
+        3775,
+        3865
       ],
-      "frame_stride": 0,
       "point_capacity": 75000,
       "scene_counts": [
+        75000,
+        75000,
+        75000,
+        75000,
+        75000,
+        75000,
+        75000,
+        75000,
+        75000,
+        75000,
+        75000,
+        75000,
+        75000,
+        75000,
+        75000,
         75000
       ],
       "sam3_masked_pixels": [
-        926
+        926,
+        2353,
+        2725,
+        2341,
+        3182,
+        3839,
+        2588,
+        3958,
+        3027,
+        2308,
+        2841,
+        6677,
+        2844,
+        4678,
+        4543,
+        4889
       ],
       "scene_bounds_min": [
         -2.4453125,
@@ -118,6 +230,30 @@
           "frame_count": 1,
           "scene_xyz": "scene_xyz_000.u16",
           "scene_rgb": "scene_rgb_000.u8"
+        },
+        {
+          "start_frame": 1,
+          "frame_count": 3,
+          "scene_xyz": "scene_xyz_001.u16",
+          "scene_rgb": "scene_rgb_001.u8"
+        },
+        {
+          "start_frame": 4,
+          "frame_count": 4,
+          "scene_xyz": "scene_xyz_002.u16",
+          "scene_rgb": "scene_rgb_002.u8"
+        },
+        {
+          "start_frame": 8,
+          "frame_count": 4,
+          "scene_xyz": "scene_xyz_003.u16",
+          "scene_rgb": "scene_rgb_003.u8"
+        },
+        {
+          "start_frame": 12,
+          "frame_count": 4,
+          "scene_xyz": "scene_xyz_004.u16",
+          "scene_rgb": "scene_rgb_004.u8"
         }
       ],
       "camera_centers": "camera_centers.f32",
@@ -125,8 +261,8 @@
       "camera_intrinsics": "camera_intrinsics.f32",
       "rgb_atlas": {
         "path": "rgb_atlas.webp",
-        "columns": 1,
-        "rows": 1,
+        "columns": 4,
+        "rows": 4,
         "width": 192,
         "height": 192
       },
@@ -160,17 +296,61 @@
         "plate_bamboo",
         "cellphone"
       ],
-      "frame_count": 1,
+      "frame_count": 16,
       "frame_indices": [
-        2940
+        2840,
+        2850,
+        2890,
+        2940,
+        2970,
+        3000,
+        3030,
+        3090,
+        3150,
+        3205,
+        3270,
+        3300,
+        3320,
+        3350,
+        3370,
+        3380
       ],
-      "frame_stride": 0,
       "point_capacity": 75000,
       "scene_counts": [
+        75000,
+        75000,
+        75000,
+        75000,
+        75000,
+        75000,
+        75000,
+        75000,
+        75000,
+        75000,
+        75000,
+        75000,
+        75000,
+        75000,
+        75000,
         75000
       ],
       "sam3_masked_pixels": [
-        2860
+        5069,
+        2836,
+        3672,
+        2860,
+        3867,
+        2664,
+        2805,
+        2844,
+        2746,
+        2711,
+        6631,
+        3481,
+        3840,
+        3934,
+        4438,
+        4651
       ],
       "scene_bounds_min": [
         -2.361328125,
@@ -188,6 +368,30 @@
           "frame_count": 1,
           "scene_xyz": "scene_xyz_000.u16",
           "scene_rgb": "scene_rgb_000.u8"
+        },
+        {
+          "start_frame": 1,
+          "frame_count": 3,
+          "scene_xyz": "scene_xyz_001.u16",
+          "scene_rgb": "scene_rgb_001.u8"
+        },
+        {
+          "start_frame": 4,
+          "frame_count": 4,
+          "scene_xyz": "scene_xyz_002.u16",
+          "scene_rgb": "scene_rgb_002.u8"
+        },
+        {
+          "start_frame": 8,
+          "frame_count": 4,
+          "scene_xyz": "scene_xyz_003.u16",
+          "scene_rgb": "scene_rgb_003.u8"
+        },
+        {
+          "start_frame": 12,
+          "frame_count": 4,
+          "scene_xyz": "scene_xyz_004.u16",
+          "scene_rgb": "scene_rgb_004.u8"
         }
       ],
       "camera_centers": "camera_centers.f32",
@@ -195,8 +399,8 @@
       "camera_intrinsics": "camera_intrinsics.f32",
       "rgb_atlas": {
         "path": "rgb_atlas.webp",
-        "columns": 1,
-        "rows": 1,
+        "columns": 4,
+        "rows": 4,
         "width": 192,
         "height": 192
       },

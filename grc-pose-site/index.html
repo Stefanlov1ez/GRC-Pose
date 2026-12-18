@@ -53,31 +53,37 @@
       <video src="assets/videos/self_marker_taskscale.mp4" muted loop playsinline controls preload="none" poster="assets/posters/self-marker.webp" aria-label="Whiteboard writing"></video>
     </section>
     <section id="inspector" data-nav="3D Demo">
-      <h2>Explore in 3D</h2>
-      <div class="viewer"><button id="load-inspector"><img src="assets/posters/3d-inspector-cover.webp" loading="lazy" alt=""><span>Explore in 3D</span></button></div>
-      <p class="note">Rotate the scene to inspect the alignment between the generated mesh and the reconstructed points. <a href="interactive-3d/web/index.html" target="_blank" rel="noopener">Open full screen ↗</a></p>
+      <div class="viewer"><iframe title="GRC-Pose interactive 3D viewer" src="interactive-3d/web/index.html" allowfullscreen></iframe></div>
     </section>
   </div>
   <div class="part band" data-part="Comparison">
     <section id="compare" data-nav="Pose Tracking">
       <h2>Comparison with Baselines</h2>
       <div class="picker" role="group" aria-label="Benchmark clips">
-        <button aria-pressed="true" data-video="01_hot3d_whiteboard_marker" data-cols="4" data-poster="hot3d-marker">HOT3D · 01</button>
-        <button aria-pressed="false" data-video="02_hot3d_plate_bamboo" data-cols="2" data-poster="hot3d-plate">HOT3D · 02</button>
-        <button aria-pressed="false" data-video="03_ycb_sugar_box" data-cols="4" data-poster="ycb-sugar-box">Sugar box</button>
-        <button aria-pressed="false" data-video="04_ycb_bleach" data-cols="4" data-poster="ycb-bleach">Bleach bottle</button>
+        <button aria-pressed="true" data-video="comparison/mug">HOT3D · Mug</button>
+        <button aria-pressed="false" data-video="comparison/plate">HOT3D · Plate</button>
+        <button aria-pressed="false" data-video="comparison/sugar">Sugar box</button>
+        <button aria-pressed="false" data-video="comparison/bleach">Bleach bottle</button>
       </div>
-      <div class="wipe">
-        <video muted playsinline loop preload="none" src="assets/videos/01_hot3d_whiteboard_marker.mp4" aria-hidden="true"></video>
-        <canvas width="1280" height="960" aria-label="Synchronized pose comparison"></canvas>
-        <span class="divider"></span><span id="left-label">FoundationPose</span><span class="ours">GRC-Pose</span>
-        <input id="split" type="range" min="0" max="100" value="50" aria-label="Drag to compare poses">
+      <div class="wipe paired">
+        <video muted playsinline loop preload="none" poster="assets/posters/comparison.webp" src="assets/videos/comparison/mug-6.mp4" aria-label="Side-by-side 6D pose comparison"></video>
+        <canvas width="480" height="360" aria-label="Synchronized pose comparison"></canvas>
+        <span class="divider"></span><span id="left-label">Dynhor</span><span class="ours">GRC-Pose</span>
+        <span id="outside" hidden>Outside crop</span>
+        <input id="split" type="range" min="0" max="100" value="50" aria-label="Drag to compare poses" hidden>
       </div>
       <div class="transport">
-        <button id="play">Play</button><input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Video position">
-        <select id="baseline" aria-label="Compare with GRC-Pose"><option value="2">FoundationPose</option><option value="3">RGBTrack</option><option value="0">Ground truth</option><option value="4">GigaPose</option><option value="5">FreePose</option><option value="6">Dynhor</option></select>
+        <button id="play">Play</button>
+        <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Video position">
+        <select id="baseline" aria-label="Compare with GRC-Pose">
+          <option value="6">Dynhor</option><option value="2">FoundationPose (tracking)</option>
+          <option value="3">RGBTrack</option><option value="4">GigaPose</option>
+          <option value="5">FreePose</option><option value="0">Ground truth</option><option value="7">RGB input</option>
+        </select>
+        <button id="layout" aria-pressed="false">Wipe</button>
       </div>
-      <p class="note">Drag the divider to compare poses in the same frame. <a id="original" href="assets/videos/01_hot3d_whiteboard_marker.mp4" target="_blank" rel="noopener">All methods ↗</a></p>
+      <p class="note">Both views use the same crop and SAM 3D mesh. Poses are interpolated between saved frames.</p>
+      <p class="note originals">Original comparisons &nbsp; <a id="original" href="assets/videos/01_hot3d_whiteboard_marker.mp4" target="_blank" rel="noopener">HOT3D 01 ↗</a> · <a href="assets/videos/02_hot3d_plate_bamboo.mp4" target="_blank" rel="noopener">HOT3D 02 ↗</a> · <a href="assets/videos/03_ycb_sugar_box.mp4" target="_blank" rel="noopener">Sugar box ↗</a> · <a href="assets/videos/04_ycb_bleach.mp4" target="_blank" rel="noopener">Bleach bottle ↗</a></p>
     </section>
     <section id="results" data-nav="Benchmarks">
       <h2>Benchmark Results</h2>
