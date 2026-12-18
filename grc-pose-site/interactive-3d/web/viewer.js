@@ -2,7 +2,6 @@ import * as THREE from "./vendor/three.module.js";
 import { OrbitControls } from "./vendor/OrbitControls.js";
 
 const assetRoot = new URL("../visualization/web/", import.meta.url);
-const PLAYBACK_FPS = 8;
 // OpenCV camera axes (right, down, forward) become a conventional Z-up view.
 const VIEWER_FROM_CAMERA = new THREE.Matrix4().set(
   1, 0, 0, 0,
@@ -22,19 +21,8 @@ const OBJECT_LABELS = {
 const byId = (id) => document.getElementById(id);
 const ui = {
   select: byId("case-select"),
-  play: byId("play"),
-  pause: byId("pause"),
   frameRange: byId("frame-range"),
-  frameNumber: byId("frame-number"),
   frameValue: byId("frame-value"),
-  pointRange: byId("point-range"),
-  pointValue: byId("point-value"),
-  sizeRange: byId("size-range"),
-  sizeValue: byId("size-value"),
-  toggleFrustum: byId("toggle-frustum"),
-  togglePoints: byId("toggle-points"),
-  toggleMeshes: byId("toggle-meshes"),
-  toggleBackground: byId("toggle-background"),
   status: byId("status"),
   viewport: byId("viewport"),
   rgbInset: byId("rgb-inset"),
@@ -44,8 +32,6 @@ const state = {
   frame: 0,
   pointLimit: 75000,
   pointSize: 1.1,
-  playing: false,
-  lastAdvance: 0,
   pendingFrame: null,
   current: null,
   resources: null,
@@ -147,8 +133,7 @@ function setStatus(text) {
 }
 
 function setControlsDisabled(disabled) {
-  [ui.select, ui.play, ui.pause, ui.frameRange, ui.frameNumber, ui.pointRange, ui.sizeRange,
-    ui.toggleFrustum, ui.togglePoints, ui.toggleMeshes, ui.toggleBackground].forEach(
+  [ui.select, ui.frameRange].forEach(
     (element) => {
       element.disabled = disabled;
     }
@@ -335,7 +320,11 @@ async function makeMesh(caseId, objectMeta, group) {
   mesh.matrixAutoUpdate = false;
   mesh.renderOrder = 1;
   group.add(mesh);
-  return { mesh, poses, valid, name: objectMeta.name };
+  const trajectories = new Map();
+  for (const [title, file] of Object.entries(objectMeta.trajectories || {})) {
+    trajectories.set(title, file === objectMeta.poses ? poses : await fetchTyped(caseURL(caseId, file), Float32Array));
+  }
+  return { mesh, poses, valid, trajectories, name: objectMeta.name };
 }
 
 function updatePoints() {
@@ -388,7 +377,6 @@ function updatePoints() {
   points.visible = layerState.points;
   points.material.size = state.pointSize;
   resources.currentBounds = { min: currentMin, max: currentMax };
-  ui.pointValue.value = `${target.toLocaleString()} / ${available.toLocaleString()}`;
 }
 
 function updateCameraGuide() {
@@ -454,9 +442,7 @@ function updateDetails() {
   const frameCount = state.resources.meta.frame_count;
   const rawFrame = state.resources.meta.frame_indices[state.frame];
   ui.frameRange.value = String(state.frame);
-  ui.frameNumber.value = String(state.frame);
   ui.frameValue.value = `${state.frame + 1}/${frameCount}`;
-  ui.sizeValue.value = state.pointSize.toFixed(1);
   setStatus(`Keyframe ${state.frame + 1}/${frameCount} (recorded frame ${rawFrame}). Current-frame VGGT support and SAM3D meshes update locally.`);
 }
 
@@ -498,13 +484,22 @@ function resetView() {
     (boundsMin[2] + boundsMax[2]) * 0.5
   );
   const extent = Math.max(0.6, Math.hypot(boundsMax[0] - boundsMin[0], boundsMax[1] - boundsMin[1], boundsMax[2] - boundsMin[2]));
+  if (resources.meshes[0].trajectories.size) {
+    // Keep the optical center fixed so the first view shows the input projection.
+    const target = new THREE.Box3().setFromObject(resources.meshes[0].mesh).getCenter(new THREE.Vector3());
+    camera.position.set(0, 0, 0);
+    state.pointSize = 1.65;
+    resources.points.points.material.size = state.pointSize;
+    orbit.target.copy(target);
+    orbit.update();
+    return;
+  }
   camera.position.set(center.x + extent * 0.82, center.y - extent * 1.05, center.z + extent * 0.72);
   orbit.target.copy(center);
   orbit.update();
 }
 
 async function loadCase(meta) {
-  state.playing = false;
   state.frame = 0;
   state.pendingFrame = null;
   setControlsDisabled(true);
@@ -531,6 +526,14 @@ async function loadCase(meta) {
       sceneChunks: new Map(),
       chunkLoads: new Map(),
     };
+    ui.rgbInset.width = meta.rgb_atlas.width;
+    ui.rgbInset.height = meta.rgb_atlas.height;
+    ui.rgbInset.style.aspectRatio = `${meta.rgb_atlas.width} / ${meta.rgb_atlas.height}`;
+    const trajectories = meshes[0].trajectories;
+    if (trajectories.size) {
+      ui.select.previousElementSibling.textContent = "Trajectory";
+      ui.select.replaceChildren(...Array.from(trajectories.keys(), title => new Option(title, title)));
+    }
     makePoints(state.resources);
     makeCameraGuide(state.resources);
     await loadSceneChunk(state.resources, 0);
@@ -538,10 +541,6 @@ async function loadCase(meta) {
     const capacity = meta.point_capacity;
     state.pointLimit = Math.min(75000, capacity);
     ui.frameRange.max = String(meta.frame_count - 1);
-    ui.frameNumber.max = String(meta.frame_count - 1);
-    ui.pointRange.max = String(capacity);
-    ui.pointRange.value = String(state.pointLimit);
-    ui.sizeRange.value = String(state.pointSize);
     setFrame(0);
     resetView();
     setControlsDisabled(false);
@@ -563,51 +562,23 @@ function loadImage(url) {
 
 function bindControls() {
   ui.frameRange.addEventListener("input", () => setFrame(ui.frameRange.value));
-  ui.frameNumber.addEventListener("change", () => setFrame(ui.frameNumber.value));
-  ui.pointRange.addEventListener("input", () => {
-    state.pointLimit = Math.max(2000, Number(ui.pointRange.value));
-    updatePoints();
-  });
-  ui.sizeRange.addEventListener("input", () => {
-    state.pointSize = Number(ui.sizeRange.value);
-    updatePoints();
-    updateDetails();
-  });
-  ui.toggleFrustum.addEventListener("change", () => {
-    layerState.frustum = ui.toggleFrustum.checked;
-    updateCameraGuide();
-  });
-  ui.togglePoints.addEventListener("change", () => {
-    layerState.points = ui.togglePoints.checked;
-    if (state.resources?.points?.points) state.resources.points.points.visible = layerState.points;
-  });
-  ui.toggleMeshes.addEventListener("change", () => {
-    layerState.meshes = ui.toggleMeshes.checked;
-    updateMeshes();
-  });
-  ui.toggleBackground.addEventListener("change", () => {
-    layerState.background = ui.toggleBackground.checked;
-    renderer.setClearColor(layerState.background ? 0x0b1625 : 0x000000, 1);
-  });
-  ui.play.addEventListener("click", () => {
-    state.playing = true;
-    state.lastAdvance = 0;
-  });
-  ui.pause.addEventListener("click", () => {
-    state.playing = false;
-  });
   ui.select.addEventListener("change", () => {
+    const track = state.resources?.meshes[0];
+    if (track?.trajectories.has(ui.select.value)) {
+      track.poses = track.trajectories.get(ui.select.value);
+      updateMeshes();
+      return;
+    }
     const meta = state.current.cases.find((caseMeta) => caseMeta.id === ui.select.value);
     if (meta) loadCase(meta);
   });
 }
 
-function animate(time) {
+// Release the GPU when the user scrolls from the viewer to the comparison clips.
+let inView = false;
+function animate() {
   requestAnimationFrame(animate);
-  if (state.playing && state.resources && time - state.lastAdvance >= 1000 / PLAYBACK_FPS) {
-    state.lastAdvance = time;
-    setFrame((state.frame + 1) % state.resources.meta.frame_count);
-  }
+  if (!inView) return;
   orbit.update();
   renderer.render(scene, camera);
 }
@@ -615,7 +586,7 @@ function animate(time) {
 async function main() {
   initRenderer();
   bindControls();
-  animate(0);
+  animate();
   const response = await fetch(assetURL("manifest.json"));
   if (!response.ok) throw new Error("Could not load viewer manifest");
   state.current = await response.json();
@@ -628,7 +599,18 @@ async function main() {
   await loadCase(state.current.cases[0]);
 }
 
-main().catch((error) => {
-  console.error(error);
-  setStatus(`Viewer initialization failed: ${error.message}`);
-});
+let started = false;
+let initTimer;
+new IntersectionObserver(([entry]) => {
+  inView = entry.isIntersecting;
+  clearTimeout(initTimer);
+  if (!inView || started) return;
+  // Avoid starting WebGL while scrolling past the viewer.
+  initTimer = setTimeout(() => {
+    started = true;
+    main().catch((error) => {
+      console.error(error);
+      setStatus(`Viewer initialization failed: ${error.message}`);
+    });
+  }, 250);
+}).observe(document.documentElement);

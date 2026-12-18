@@ -2,3 +2,5 @@ __pycache__/
 *.py[cod]
 .DS_Store
 demo/output/
+third_party/dinov3/
+checkpoints/

@@ -1,11 +1,11 @@
-# GRC-Pose Single-Frame 3D Inspector
+# 3D example gallery
 
-The browser-native inspector includes three representative single-frame examples. Each view shows the RGB input, RGB-colored VGGT scene points, camera geometry, and the SAM3D object mesh placed by GRC-Pose.
-
-From this directory, run:
+Run the gallery from the repository root.
 
 ```bash
-python app_3d.py --host 127.0.0.1 --port 7863
+python grc-pose-site/interactive-3d/app_3d.py --host 127.0.0.1 --port 7863
 ```
 
-Then open <http://127.0.0.1:7863>. The local server uses Python's standard library; the browser requires WebGL.
+Open [the gallery](http://127.0.0.1:7863) in a WebGL browser. Select **Example** to switch between three single-frame scenes. Drag to orbit and scroll to zoom.
+
+To explore a tracking run over time, follow the [3D visualization instructions](../../README.md#3d-visualization).

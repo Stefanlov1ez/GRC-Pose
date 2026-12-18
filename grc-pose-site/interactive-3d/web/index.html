@@ -11,54 +11,20 @@
   </head>
   <body>
     <main id="viewer-shell">
-      <aside id="controls" aria-label="Viewer controls">
-        <p class="kicker">GRC-POSE · SINGLE-FRAME EXAMPLES</p>
-        <h1>Interactive 3D Alignment Inspector</h1>
-        <p class="subtitle">Inspect the generated object surface inside the reconstructed scene.</p>
-
-        <label class="field">
-          <span>Example</span>
-          <select id="case-select"></select>
-        </label>
-
-        <div class="button-row">
-          <button id="play" type="button">Play</button>
-          <button id="pause" type="button">Pause</button>
-        </div>
-
-        <label class="field">
-          <span>Keyframe <output id="frame-value"></output></span>
-          <input id="frame-range" type="range" min="0" value="0" step="1" />
-        </label>
-        <label class="field compact-number">
-          <span>Keyframe</span>
-          <input id="frame-number" type="number" min="0" value="0" step="1" />
-        </label>
-
-        <label class="field">
-          <span>Scene points <output id="point-value"></output></span>
-          <input id="point-range" type="range" min="2000" value="75000" step="1000" />
-        </label>
-        <label class="field">
-          <span>Point size <output id="size-value"></output></span>
-          <input id="size-range" type="range" min="0.4" max="3.5" value="1.1" step="0.1" />
-        </label>
-
-        <fieldset class="visibility-controls">
-          <legend>Layers</legend>
-          <label><input id="toggle-frustum" type="checkbox" checked /> <span>RGB camera frustum</span></label>
-          <label><input id="toggle-points" type="checkbox" checked /> <span>VGGT scene points</span></label>
-          <label><input id="toggle-meshes" type="checkbox" checked /> <span>SAM3D object meshes</span></label>
-          <label><input id="toggle-background" type="checkbox" checked /> <span>Viewer background</span></label>
-        </fieldset>
-
-        <p id="status" role="status">Loading alignment assets...</p>
-        <p class="viewer-footnote">Three representative frames · RGB-colored scene support · generated object geometry</p>
-      </aside>
-
       <section id="viewport-shell" aria-label="Interactive 3D visualization">
         <div id="viewport"></div>
         <canvas id="rgb-inset" width="192" height="192" aria-label="Current RGB input"></canvas>
+        <div id="viewer-controls">
+          <label class="field">
+            <span>Example</span>
+            <select id="case-select"></select>
+          </label>
+          <label class="field keyframe-field">
+            <span>Keyframe <output id="frame-value"></output></span>
+            <input id="frame-range" type="range" min="0" value="0" step="1" />
+          </label>
+        </div>
+        <p id="status" role="status" aria-live="polite"></p>
       </section>
     </main>
     <script type="module" src="./viewer.js"></script>

@@ -1,51 +1,65 @@
-# Runnable posterior demo
+# Tracking demo
 
-This demo replays the GRC-Pose posterior and geometric fusion stages on one bundled, self-collected marker sequence. It includes the exact per-sequence checkpoint, 96-frame candidate support, the geometric parent trajectory, and RGB-derived motion edges. The original RGB video, MCAP, camera files, and upstream SAM3/SAM3D/VGGT weights are not included.
+Run the commands from the repository root after [installation](../README.md#installation). Verify the bundled inputs, checkpoint and reference files with `sha256sum -c demo/SHA256SUMS`.
 
-The checkpoint is adapted to this sequence and is **not a universal pretrained model**. This small demo starts after SAM3D/VGGT feature extraction and correspondence solving. It is meant to verify the released posterior code and checkpoint end to end; it does not run the raw-video preprocessing pipeline.
+## Input format
 
-## Environment
+The [marker example](assets/marker) contains frames 000020 through 000031 of a self-collected whiteboard recording. Use one directory per target and matching, zero-padded numeric filenames. All images must share the same undistorted pixel grid.
 
-Install the CPU demo environment with Conda or Mamba:
-
-```bash
-conda env create -f environment.yml
-conda activate grc-pose-demo
+```text
+data/my_object/
+├── cam_K.txt
+├── mesh.ply
+├── rgb/000000.png
+├── masks/000000.png
+└── depth/000000.png
 ```
 
-For an NVIDIA GPU with a CUDA 12.1 compatible driver, use:
+| File | Convention |
+| --- | --- |
+| `cam_K.txt` | Whitespace-separated 3 × 3 OpenCV intrinsic matrix in pixels at the input resolution |
+| `mesh.ply` | Generated triangle mesh in a fixed object frame with vertex colors |
+| `rgb/` | 8-bit color PNG frames in temporal order |
+| `masks/` | 8-bit single-channel PNGs with 255 for the target and 0 for background |
+| `depth/` | Unsigned 16-bit PNGs storing camera-axis depth in mesh units multiplied by 1,000 |
+
+For estimated depth, follow the [scale convention](../docs/UPSTREAM_MODELS.md#depth-and-scale). The released tracker assumes fixed intrinsics. If the input was resized, scale the focal lengths and principal point accordingly.
+
+## Outputs
+
+Run `python run_demo.py` from the repository root. For another sequence, pass `--scene data/my_object --output demo/output/my_object`. The paths below are relative to the output directory and use the sample scene name `marker`.
+
+| Path | Contents |
+| --- | --- |
+| `logs/` | Per-stage logs |
+| `features/grc_pose_conditioned/grc_dual_solver_candidates.jsonl` | Joint PnP and Kabsch support |
+| `features/canonical_prior/canonical_prior_candidates_all.jsonl` | Canonical, native and fused scores |
+| `features/grc_candidates/grc_pose_candidate_bank.jsonl` | Fixed hypotheses and their 17 evidence values |
+| `mot/grc_pose_summary.json` | Commands, reference trajectory, support size and skipped frames |
+| `mot/geometric_parent/marker/ob_in_cam/` | Path selected by geometric scores and temporal continuity |
+| `mot/surface_memory/selected/marker/ob_in_cam/` | Candidate selected by the recurrent model |
+| `mot/grc_pose_posterior/trained/marker.pt` | Posterior fitted to this recording |
+| `mot/grc_pose_fused/marker/ob_in_cam/` | Final object-to-camera matrices, one text file per supported frame |
+| `mot/grc_pose_fused/subspace_fusion_summary.json` | Rotation trust limits and applied weights |
+
+The tracker keeps candidates from each solver. A frame with insufficient support is recorded in `support_capacity.omitted_frames`. The sample check requires every input frame to have a pose. Use a fresh output directory when changing the input frames.
+
+## Remote viewing
+
+To view results from a remote server, export the WebGL files next to your run.
 
 ```bash
-conda env create -f environment.gpu.yml
-conda activate grc-pose-demo-gpu
+python visualize.py --output demo/output/my_object --export-only
 ```
 
-The bundled demo requires Python 3.11, NumPy 1.26.4, and PyTorch 2.5.1. It uses the Python and PyTorch APIs only; the full raw-video pipeline has additional dependencies listed in [upstream model setup](../docs/UPSTREAM_MODELS.md).
+Copy the entire `demo/output/my_object/viewer/` directory to your workstation. From inside that directory, run `python -m http.server 7863 --bind 127.0.0.1` and open [the viewer](http://127.0.0.1:7863/web/). If you moved the inputs before export, supply their new path with `--scene`. For three standalone examples, see the [gallery](../grc-pose-site/interactive-3d/README.md).
 
-## Run
-
-From the repository root:
+## Checkpoint replay
 
 ```bash
-python demo/run_precomputed_demo.py --device auto
+python demo/run_precomputed_demo.py
 ```
 
-Use `--device cpu` to force CPU execution or `--device cuda:0` to require the first NVIDIA GPU. The runner loads the included posterior weights, computes 96 frame-level posterior updates, applies the support-contained geometric fusion, and writes one 4 × 4 pose matrix per frame under `demo/output/fused/marker_demo_96f/ob_in_cam/`.
+This independent check uses the [96-frame candidate bank](assets/marker_demo_96f/manifest.json), 16 hypotheses per frame, motion edges and a [sequence-specific checkpoint](weights/marker_demo_posterior_seed41.pt) adapted for 48 epochs with seed 41. It requires no upstream model downloads. The script checks frame IDs and finite matrices and reports the maximum absolute matrix entry difference from the [saved output](reference/marker_demo_fused_poses.jsonl). Differences above 0.001 fail the replay check. This measures numerical agreement with a previous run. Pose accuracy requires ground truth.
 
-The reference fused poses are in [`reference/marker_demo_fused_poses.jsonl`](reference/marker_demo_fused_poses.jsonl). The runner prints the maximum absolute difference from that reference. Small numeric differences can occur across PyTorch versions and devices.
-
-Verify the bundled weight and data files with:
-
-```bash
-sha256sum -c demo/SHA256SUMS
-```
-
-## Demo assets and weights
-
-- [`assets/marker_demo_96f/candidates.jsonl`](assets/marker_demo_96f/candidates.jsonl): 96 frames × 16 precomputed candidate poses and matcher features.
-- [`assets/marker_demo_96f/parent/`](assets/marker_demo_96f/parent/): geometry-only parent poses used for self-supervision and support containment.
-- [`assets/marker_demo_96f/motion.json`](assets/marker_demo_96f/motion.json): RGB-derived adjacent-frame motion edges.
-- [`weights/marker_demo_posterior_seed41.pt`](weights/marker_demo_posterior_seed41.pt): 5.1 MB sequence-adapted posterior state dict, generated with seed 41 and 48 adaptation epochs.
-- [`assets/marker_demo_96f/manifest.json`](assets/marker_demo_96f/manifest.json): sample provenance and protocol summary.
-
-This checkpoint was adapted on the same sequence's geometric candidate support and parent trajectory. No ground-truth pose labels or external pose tracks were used. Applying it to another video is outside this checkpoint's scope; new videos require their own upstream candidate support and recording-local adaptation.
+For a new recording, run `run_demo.py` to construct fresh hypotheses and fit a new posterior.

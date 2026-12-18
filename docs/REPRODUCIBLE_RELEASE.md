@@ -1,27 +1,29 @@
-# GRC-Pose release structure
+# Reproducing the tracking demo
 
-This release follows four recurring patterns in established 6D pose repositories: an explicit environment, a named weight/model zoo, a small runnable example, and a clear boundary around upstream data and checkpoints.
+Run from the repository root after [installation and model setup](../README.md#installation).
 
-| Reference implementation | Public release pattern used as a reference |
-| --- | --- |
-| [FoundationPose](https://github.com/NVlabs/FoundationPose) | Separate Docker and Conda setup; explicit model/demo-data download; one-command model-based demo. Its README cites [BundleSDF](https://github.com/NVlabs/BundleSDF). |
-| [MegaPose](https://github.com/megapose6d/megapose6d) | Conda or Docker setup, a model zoo, a download command for pretrained weights, and a concrete inference tutorial. |
-| [BundleSDF](https://github.com/NVlabs/BundleSDF) | Specifies the demo input folder layout and run command, while documenting restrictions on redistributing upstream components. |
-| [SAM-6D](https://github.com/JiehongLin/SAM-6D) | Documents checkpoints, Docker setup, the RGB/depth/camera/CAD input contract, and a custom-data demo command. |
+```bash
+sha256sum -c demo/SHA256SUMS
+python run_demo.py
+python demo/check_tracking.py
+python visualize.py --export-only
+```
 
-As a citation-oriented sample, OpenAlex reported approximately 1,113 citations for FoundationPose, 346 for MegaPose, 319 for BundleSDF, and 289 for SAM-6D when checked on 2026-12-04. Counts change over time; see the [FoundationPose](https://api.openalex.org/works/https://doi.org/10.1109/cvpr52733.2024.01692), [MegaPose](https://api.openalex.org/works/https://doi.org/10.48550/arXiv.2212.06870), [BundleSDF](https://api.openalex.org/works/https://doi.org/10.1109/cvpr52729.2023.00066), and [SAM-6D](https://api.openalex.org/works/https://doi.org/10.1109/cvpr52733.2024.02636) records.
+The [sample](../demo/assets/marker) contains 12 consecutive RGB frames and prepared observations. The default profile builds a bank of 24 hypotheses per frame. [The check](../demo/check_tracking.py) verifies both geometric branches in every frame, unique ranks, all 17 input features from Eq. A2, membership of the reference pose in the bank, and finite homogeneous transforms at each stage. The [output guide](../demo/README.md#outputs) lists the intermediate files.
 
-## What this release makes runnable
+## How the demo selects a pose
 
-The repository includes a CPU-capable, single-command posterior demo with its matching sequence-adapted checkpoint and precomputed candidate/geometry inputs. The exact invocation and expected files are in [`demo/README.md`](../demo/README.md). This exercises the released neural posterior and its support-contained fusion.
+1. [GeoCorr-Matcher](../mot_adapter/scripts/geocorr.py) estimates local matches for each proposal. PnP and Kabsch generate separate branches. The [union](../mot_adapter/support.py) retains candidates from both branches before scoring them against the [surface atlas](../mot_adapter/scripts/surface_atlas.py).
+2. The [solver](../mot_adapter/models/solver_coupled_correspondence_mot_v2.py) fits a bounded update on even-indexed anchors and measures the change in residual on odd-indexed anchors. It separately solves on all anchors for pose refinement. One pose per rank enters the fixed bank. [LoFTR](../mot_adapter/scripts/dense_evidence.py) measures render-to-frame alignment at that pose.
+3. The [memory model](../mot_adapter/scripts/surface_memory.py) uses 64 surface anchors and momentum 0.95. This demo uses the highest posterior candidate in the fixed bank as the reference for adaptation and fusion. The memory model also exports its continuous estimate separately. With `--no-memory`, a dynamic program selects the reference by score and temporal continuity.
+4. The [motion estimator](../mot_adapter/scripts/motion.py) uses 512-pixel crops and an inlier threshold of 3% of the mesh bounding-box diagonal. Unreliable edges are skipped. The [posterior](../mot_adapter/models/amortized_geometric_posterior_mot_v24.py) adapts over the full recording. [Fusion](../mot_adapter/scripts/fuse_standard_video_pose_subspaces.py) preserves reference translation and scale and limits rotation changes by posterior uncertainty and support. On this short clip the final pose can be very close to the reference. Check `rotation_weight_mean` in `mot/grc_pose_fused/subspace_fusion_summary.json`.
 
-The demo begins after object generation, scene reconstruction, and candidate construction. Those upstream components use separate model repositories and checkpoints. Their weights are not copied into this repository: obtain them from the official sources, follow each source project's access terms and license, and prepare the GRC-Pose candidate/support inputs before running the full raw-video pipeline.
+## Independent checkpoint replay
 
-## Release boundaries
+```bash
+python demo/run_precomputed_demo.py
+```
 
-- The included posterior checkpoint is adapted to the bundled marker sequence. It is a replay checkpoint for this sample, not a universal checkpoint for novel objects.
-- The included demo inputs are self-collected sequence features and geometry. The raw MCAP and camera frames are excluded.
-- The project-page videos are qualitative visualizations. They are not needed to run the posterior demo.
-- The benchmark metrics in the root README are paper results; they are not produced by the bundled 96-frame sample command.
+This check uses [96 frames of precomputed support](../demo/README.md#checkpoint-replay) and the corresponding recording-specific checkpoint. It compares the output against saved matrices with an absolute tolerance of 0.001. It needs no DINOv3 or LoFTR download.
 
-The full paper, supplementary material, protocols, and result tables remain the sources for benchmark reproduction.
+The samples contain no ground-truth poses. They test the tracking implementation and checkpoint replay. The [paper](../grc-pose-site/assets/paper/GRC-Pose.pdf) uses dataset-specific preprocessing, alignment, budgets and evaluation protocols. These demos do not reproduce the benchmark tables or the strict causal evaluation.

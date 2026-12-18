@@ -37,8 +37,12 @@ def _rotation_angle_deg(lhs: np.ndarray, rhs: np.ndarray) -> float:
     return float(np.degrees(np.arccos(cosine)))
 
 
-def _support_contained_weight(weight: float, parent_support_angle: float, maximum_parent_support_deg: float) -> float:
-    if float(maximum_parent_support_deg) >= 0.0 and float(parent_support_angle) > float(maximum_parent_support_deg):
+def _support_contained_weight(
+    weight: float, parent_support_angle: float, maximum_parent_support_deg: float
+) -> float:
+    if float(maximum_parent_support_deg) >= 0.0 and float(parent_support_angle) > float(
+        maximum_parent_support_deg
+    ):
         return 0.0
     return float(weight)
 
@@ -124,7 +128,14 @@ def main() -> None:
                     continue
                 parent = np.loadtxt(parent_path, dtype=np.float64).reshape(4, 4)
                 np.savetxt(out_dir / parent_path.name, parent, fmt="%.9f")
-                rows.append({"scene": scene, "frame_id": parent_path.stem, "rotation_weight": 0.0, "missing_update": True})
+                rows.append(
+                    {
+                        "scene": scene,
+                        "frame_id": parent_path.stem,
+                        "rotation_weight": 0.0,
+                        "missing_update": True,
+                    }
+                )
                 continue
             parent = np.loadtxt(parent_path, dtype=np.float64).reshape(4, 4)
             update = np.loadtxt(update_path, dtype=np.float64).reshape(4, 4)
@@ -138,7 +149,9 @@ def main() -> None:
                     information = _rotation_weight("mot_information", row)
                     trust_angle = max(float((row or {}).get("mot_rotation_trust_deg", 0.0)), 0.0)
                     parent_support_angle = max(float((row or {}).get("mot_parent_support_deg", 0.0)), 0.0)
-                    support_outside = float(args.maximum_parent_support_deg) >= 0.0 and parent_support_angle > float(args.maximum_parent_support_deg)
+                    support_outside = float(
+                        args.maximum_parent_support_deg
+                    ) >= 0.0 and parent_support_angle > float(args.maximum_parent_support_deg)
                     if trust_angle < float(args.minimum_rotation_trust_deg) or support_outside:
                         trust_fraction = 0.0
                         weight = 0.0
@@ -170,15 +183,17 @@ def main() -> None:
             fused[:3, :3] = scale * rotation
             fused[:3, 3] = translation
             np.savetxt(out_dir / parent_path.name, fused, fmt="%.9f")
-            rows.append({
-                "scene": scene,
-                "frame_id": parent_path.stem,
-                "rotation_weight": weight,
-                "rotation_update_deg": update_angle,
-                "rotation_trust_deg": trust_angle,
-                "parent_support_deg": parent_support_angle,
-                "trust_fraction": trust_fraction,
-            })
+            rows.append(
+                {
+                    "scene": scene,
+                    "frame_id": parent_path.stem,
+                    "rotation_weight": weight,
+                    "rotation_update_deg": update_angle,
+                    "rotation_trust_deg": trust_angle,
+                    "parent_support_deg": parent_support_angle,
+                    "trust_fraction": trust_fraction,
+                }
+            )
     args.out_root.mkdir(parents=True, exist_ok=True)
     summary = {
         "method": "fuse_standard_video_pose_subspaces",
@@ -194,13 +209,23 @@ def main() -> None:
         "missing_update_mode": args.missing_update_mode,
         "missing_update_rows": sum(bool(row.get("missing_update")) for row in rows),
         "rotation_weight_mean": float(np.mean([row["rotation_weight"] for row in rows])) if rows else 0.0,
-        "rotation_update_deg_mean": float(np.mean([row.get("rotation_update_deg", 0.0) for row in rows])) if rows else 0.0,
-        "rotation_trust_deg_mean": float(np.mean([row.get("rotation_trust_deg", 0.0) for row in rows])) if rows else 0.0,
-        "parent_support_deg_mean": float(np.mean([row.get("parent_support_deg", 0.0) for row in rows])) if rows else 0.0,
-        "trust_fraction_mean": float(np.mean([row.get("trust_fraction", 0.0) for row in rows])) if rows else 0.0,
+        "rotation_update_deg_mean": float(np.mean([row.get("rotation_update_deg", 0.0) for row in rows]))
+        if rows
+        else 0.0,
+        "rotation_trust_deg_mean": float(np.mean([row.get("rotation_trust_deg", 0.0) for row in rows]))
+        if rows
+        else 0.0,
+        "parent_support_deg_mean": float(np.mean([row.get("parent_support_deg", 0.0) for row in rows]))
+        if rows
+        else 0.0,
+        "trust_fraction_mean": float(np.mean([row.get("trust_fraction", 0.0) for row in rows]))
+        if rows
+        else 0.0,
         "rows": len(rows),
     }
-    (args.out_root / "subspace_fusion_summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
+    (args.out_root / "subspace_fusion_summary.json").write_text(
+        json.dumps(summary, indent=2, sort_keys=True) + "\n"
+    )
     print(json.dumps(summary, indent=2, sort_keys=True))
 
 

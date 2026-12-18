@@ -1,16 +1,49 @@
-# Upstream models and weight access
+# Upstream models
 
-The repository's included demo runs the GRC-Pose posterior and geometric fusion stages from precomputed candidate support. It does not download or redistribute the large upstream foundation-model checkpoints that produce segmentation, object geometry, scene geometry, and dense features from raw video.
+The [tracking demo](../demo/README.md) starts at the output of the segmentation, object generation and scene reconstruction models. For new RGB recordings, run those models in their own environments and export the files listed below. Follow each provider's access and license terms.
 
-For a raw-RGB reproduction, obtain the required code and checkpoints from their official sources and follow their current setup, access, and license terms:
+| Model | Required output |
+| --- | --- |
+| [SAM 3](https://github.com/facebookresearch/sam3) | A binary mask of the same target in each frame |
+| [SAM 3D Objects](https://github.com/facebookresearch/sam-3d-objects) | One colored object mesh generated from a clear view and its mask |
+| [VGGT-Ω](https://github.com/facebookresearch/vggt-omega) | Per-frame depth and camera intrinsics mapped back to the RGB resolution |
+| [DINOv3 ViT-B/16](https://huggingface.co/facebook/dinov3-vitb16-pretrain-lvd1689m) | Dense image features computed inside the tracker |
+| [LoFTR Outdoor](https://github.com/zju3dv/LoFTR) | Adjacent-frame matches computed inside the tracker |
 
-| Upstream component | Official source | Role in the raw-video pipeline |
-| --- | --- | --- |
-| SAM 3 | [facebookresearch/sam3](https://github.com/facebookresearch/sam3) | Video object masks |
-| SAM 3D Objects | [facebookresearch/sam-3d-objects](https://github.com/facebookresearch/sam-3d-objects) | Single-view object geometry prior |
-| VGGT | [facebookresearch/vggt](https://github.com/facebookresearch/vggt) | Feed-forward scene geometry and camera estimates |
-| DINOv3 | [facebookresearch/dinov3](https://github.com/facebookresearch/dinov3) | Dense visual descriptors |
+## Prepare a new recording
 
-The reference research repositories follow the same separation. [FoundationPose](https://github.com/NVlabs/FoundationPose) publishes separate Docker/Conda setup, checkpoint and demo-data downloads, and a runnable demo. [MegaPose](https://github.com/megapose6d/megapose6d) provides a model zoo, a checkpoint download command, and an inference tutorial. [BundleSDF](https://github.com/NVlabs/BundleSDF) documents its example-data layout and explicitly calls out upstream license limits. [SAM-6D](https://github.com/JiehongLin/SAM-6D) gives a custom-input contract and checkpoint/Docker instructions. Their papers had approximately 1,113, 346, 319, and 289 citations respectively in the OpenAlex lookup performed on 2026-12-04; counts change over time. OpenAlex records: [FoundationPose](https://api.openalex.org/works/https://doi.org/10.1109/cvpr52733.2024.01692), [MegaPose](https://api.openalex.org/works/https://doi.org/10.48550/arXiv.2212.06870), [BundleSDF](https://api.openalex.org/works/https://doi.org/10.1109/cvpr52729.2023.00066), and [SAM-6D](https://api.openalex.org/works/https://doi.org/10.1109/cvpr52733.2024.02636).
+Export one target per directory. Align every array to the original RGB grid and use the same zero-padded frame ID in every folder.
 
-The official upstream checkpoints are not bundled here. They are several gigabytes in total, may require account access or license acceptance, and have their own redistribution terms. The sequence-adapted posterior checkpoint required by the included demo is small and is bundled under [`demo/weights/`](../demo/weights/).
+```text
+data/raw/
+├── rgb/000000.png          # RGB image
+├── masks/000000.png        # nonzero pixels mark the target
+├── depth/000000.npy        # H × W camera-axis depth, floating point
+├── intrinsics/000000.npy   # 3 × 3 OpenCV intrinsics, in pixels
+└── mesh.ply                # triangle mesh with vertex colors
+```
+
+For a fixed calibration, replace `intrinsics/` with one `cam_K.txt`. Use [prepare_scene.py](../demo/prepare_scene.py) to convert estimated depth to the object scale and write a [tracker scene](../demo/README.md#input-format).
+
+```bash
+python demo/prepare_scene.py --input data/raw --output data/my_object
+```
+
+## Depth and scale
+
+The monocular reconstruction and generated mesh can have different scales. The marker demo uses the mesh bounding-box diagonal as the object diameter D. For each frame, compute the diagonal b of the target mask's bounding box in pixels and the median positive depth z inside the mask. The scale estimate is `sqrt(fx * fy) * D / (b * z)`.
+
+Replace missing scales with the median valid scale across the recording. Smooth with a centered five-frame median, multiply each depth map by its smoothed scale, clip to [0.05, 5.0] in the sample's mesh units and store the rounded result times 1,000 as uint16 PNG. Invalid depths remain zero. Use the elementwise median intrinsics for a fixed camera calibration. If mesh and depth already share the same units, skip rescaling. An arbitrary generated mesh scale does not establish physical distances in meters.
+
+## Local model files
+
+The SHA-256 of the ViT-B/16 file used for the sample is `9a21ac3df0c63839d62612dda6f454d816c25611cc7a52966ed5a5a94921dc8b`.
+
+To reuse downloaded DINOv3 files, pass `--dino-repo /path/to/dinov3 --weights /path/to/model.safetensors` to `run_demo.py`. For offline use, populate the PyTorch cache on a connected machine and copy the checkpoint to the same cache location on the target machine.
+
+```bash
+cache="$(python -c 'import torch; print(torch.hub.get_dir())')/checkpoints"
+mkdir -p "$cache"
+curl -fL https://cmp.felk.cvut.cz/~mishkdmy/models/loftr_outdoor.ckpt -o "$cache/loftr_outdoor.ckpt"
+echo "21f5bec5968178e8bc8b7633441836fe5de4f47d861dd2cd7dc38e271b0479ec  $cache/loftr_outdoor.ckpt" | sha256sum -c -
+```
