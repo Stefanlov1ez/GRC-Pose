@@ -4,8 +4,8 @@
     {
       "file": "assets/videos/grc-pose.mp4",
       "source": "GRC-Pose teaser assembled from existing project and benchmark footage",
-      "edit": "Opening montage uses 20 HOT3D windows from 16 recordings, 7 YCBInEOAT clips and one interpolated LINEMOD view sequence. Inserted an 8-second Task Paradigm & Challenges scene after the opening montage. Retained the three-input introduction, method and results sections, benchmark footage, and closing montage. The existing soundtrack was pitch-preserving time-adjusted to the 94-second cut. Replaced the YCBInEOAT sequence with continuous 30 fps four-view projection using the synchronized GT, FoundationPose, RGBTrack and GRC-Pose meshes; added the shared gold reference-pose outline. The two lab sequences show magnified, vertex-colored SAM 3D meshes over dimmed RGB. The four HOT3D examples pair the reconstructed scene with the projected 3D bounding box and coordinate axes at the same instant.",
-      "bytes": 39887493,
+      "edit": "Opening montage uses 20 HOT3D windows from 16 recordings, 7 YCBInEOAT clips and one interpolated LINEMOD view sequence. Inserted an 8-second Task Paradigm & Challenges scene after the opening montage. Retained the three-input introduction, method and results sections, benchmark footage, and closing montage. The existing soundtrack was pitch-preserving time-adjusted to the 94-second cut. Replaced the YCBInEOAT sequence with continuous 30 fps four-view projection using the synchronized GT, FoundationPose, RGBTrack and GRC-Pose meshes; added the shared gold reference-pose outline. The two lab sequences show magnified, vertex-colored SAM 3D meshes over dimmed RGB. The four HOT3D examples pair the reconstructed scene with the projected 3D bounding box and coordinate axes at the same instant. The tracking diagram uses HOT3D recording P0014_9a25ec6a, frame 1060. Six selected GeoCorr patch pairs illustrate feature similarity and surface locations. Four pairs link the SAM 3D mesh to RGB pixels and VGGT scene points for the two solver branches.",
+      "bytes": 42004415,
       "visualizations": [
         {
           "interval_sec": [
@@ -34,9 +34,9 @@
               855,
               944
             ],
-            "dumbbell": [
-              3530,
-              3580
+            "coffee_pot": [
+              2320,
+              2420
             ],
             "toy_dinosaur": [
               2330,
@@ -47,7 +47,7 @@
               1505
             ]
           },
-          "presentation": "Each column uses a common pose for both views. Poses are interpolated between saved samples. A per-clip depth scale places the object in the reconstructed scene."
+          "presentation": "The upper panels show the generated meshes in lavender-tinted scene point clouds. Colored trails follow fixed mesh vertices through the estimated world poses. The display smooths the trails while keeping their endpoints fixed. Each inset magnifies the corresponding RGB crop. The lower panels project the same poses as 3D boxes and axes. Poses are interpolated between saved samples. A single depth scale per clip aligns the object with the reconstructed scene. Optical flow retimes RGB frames to the four-second cut. The coffee pot uses HOT3D recording P0014_9a25ec6a from the first README demo, with a single VGGT-Ω reconstruction and oriented mesh bounds."
         }
       ]
     },

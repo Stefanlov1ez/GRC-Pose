@@ -19,7 +19,7 @@ Open <http://127.0.0.1:4173/>. In **3D Demo**, choose an **Example** and drag **
 
 ## Video presentation
 
-The 94-second project film appears under **TL;DR**. At 76 seconds, the whiteboard and pouring clips show the original RGB video, a close-up of the projected SAM 3D mesh, and the reconstructed scene. At 84 seconds, each of four HOT3D examples pairs a 3D trajectory with its projected box and axes in the camera view.
+The 94-second project film appears under **TL;DR**. At 76 seconds, the whiteboard and pouring clips show the original RGB video, a close-up of the projected SAM 3D mesh, and the reconstructed scene. From 84 to 88 seconds, colored trails follow points on the surfaces of a white mug, a coffee pot, a toy dinosaur and a bamboo plate. Each inset shows a synchronized RGB close-up. The lower row projects the same poses onto the camera views as 3D boxes and coordinate axes.
 
 The separate 3D tracking highlight covers 14–26 seconds of the supplementary video. It shows the RGB input and a close-up of the tracked object next to the reconstructed scene.
 
